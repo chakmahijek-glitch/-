@@ -70,6 +70,7 @@
           <label class="text-xs font-bold">সিলিন্ডার</label>
           <select id="oProd" class="w-full border p-2 rounded mt-1">
             <option value="14.2kg">১৪.২ কেজি (একক স্টক, ২ বিক্রয় রেট)</option>
+            <option value="19kg">১৯ কেজি</option>
             <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
             <option value="5kg_ftl">৫ কেজি FTL</option>
             <option value="10kg_comp">১০ কেজি Composite</option>
@@ -85,10 +86,10 @@
           <input id="oBuy" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
         </div>
         <div>
-          <label id="oSell1Lbl" class="text-xs font-bold">বিক্রয়মূল্য - রেট ১ (৳)</label>
+          <label id="oSell1Lbl" class="text-xs font-bold">বিক্রয়মূল্য (৳)</label>
           <input id="oSell1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
         </div>
-        <div id="oSell2Wrap">
+        <div id="oSell2Wrap" class="hidden">
           <label class="text-xs font-bold text-blue-700">বিক্রয়মূল্য - রেট ২ (শুধু ১৪.২ কেজি)</label>
           <input id="oSell2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
         </div>
@@ -143,6 +144,7 @@
       <label class="text-sm font-bold">সিলিন্ডার</label>
       <select id="mProd" class="w-full border p-2 rounded mt-1">
         <option value="14.2kg">১৪.২ কেজি</option>
+        <option value="19kg">১৯ কেজি</option>
         <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
         <option value="5kg_ftl">৫ কেজি FTL</option>
         <option value="10kg_comp">১০ কেজি Composite</option>
@@ -155,10 +157,10 @@
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div>
-        <label id="mDel1Lbl" class="text-sm font-bold">ডেলিভারি (রেট ১)</label>
+        <label id="mDel1Lbl" class="text-sm font-bold">মোট ডেলিভারি</label>
         <input id="mDel1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
       </div>
-      <div id="mDel2Wrap">
+      <div id="mDel2Wrap" class="hidden">
         <label class="text-sm font-bold text-blue-700">ডেলিভারি (রেট ২)</label>
         <input id="mDel2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
       </div>
@@ -175,6 +177,7 @@
       <label class="text-sm font-bold">সিলিন্ডার</label>
       <select id="gProd" class="w-full border p-2 rounded mt-1">
         <option value="14.2kg">১৪.২ কেজি</option>
+        <option value="19kg">১৯ কেজি</option>
         <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
         <option value="5kg_ftl">৫ কেজি FTL</option>
         <option value="10kg_comp">১০ কেজি Composite</option>
@@ -195,7 +198,9 @@
   </div>
 
   <script>
-    const VERSION = "3.0";
+    const VERSION = "3.3";
+    const DUAL_RATE_PRODS = ["14.2kg"];
+
     const USERS = {
       owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
       manager: { id: "manager", pin: "2222", title: "ম্যানেজার প্যানেল" },
@@ -203,6 +208,7 @@
     };
     const PRODS = {
       "14.2kg": "১৪.২ কেজি",
+      "19kg": "১৯ কেজি",
       "5kg_dom": "৫ কেজি ডোমেস্টিক",
       "5kg_ftl": "৫ কেজি FTL",
       "10kg_comp": "১০ কেজি Composite",
@@ -213,26 +219,37 @@
     const dateEl = document.getElementById("entryDate");
     dateEl.value = new Date().toISOString().slice(0, 10);
 
-    function getDB() {
-      try {
-        const raw = JSON.parse(localStorage.getItem("gas_db_v3"));
-        if (raw && raw.version === VERSION) return raw;
-      } catch (e) {}
+    function hasDualRate(prodKey) {
+      return DUAL_RATE_PRODS.includes(prodKey);
+    }
+
+    function createFreshDB() {
       const fresh = { version: VERSION, products: {}, pendingM: {}, pendingG: {}, logs: [] };
       Object.keys(PRODS).forEach(k => {
         fresh.products[k] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
       });
-      localStorage.setItem("gas_db_v3", JSON.stringify(fresh));
+      return fresh;
+    }
+
+    function getDB() {
+      try {
+        const raw = JSON.parse(localStorage.getItem("gas_db_v3"));
+        if (raw && raw.version === VERSION && raw.products && raw.products["19kg"]) return raw;
+      } catch (e) {}
+      const fresh = createFreshDB();
+      setDB(fresh);
       return fresh;
     }
 
     function setDB(db) {
-      localStorage.setItem("gas_db_v3", JSON.stringify(db));
+      try {
+        localStorage.setItem("gas_db_v3", JSON.stringify(db));
+      } catch (e) {}
     }
 
     document.getElementById("loginBtn").addEventListener("click", () => {
       const role = document.getElementById("role").value;
-      const uid = document.getElementById("uid").value.trim();
+      const uid = document.getElementById("uid").value.trim().toLowerCase();
       const pin = document.getElementById("pin").value.trim();
       const err = document.getElementById("loginErr");
 
@@ -261,25 +278,25 @@
     document.getElementById("logoutBtn").addEventListener("click", () => location.reload());
 
     function syncOwnerUI() {
-      const is14 = document.getElementById("oProd").value === "14.2kg";
-      document.getElementById("oSell2Wrap").classList.toggle("hidden", !is14);
-      document.getElementById("oSell1Lbl").textContent = is14 ? "বিক্রয়মূল্য - রেট ১ (৳)" : "বিক্রয়মূল্য (৳)";
+      const dual = hasDualRate(document.getElementById("oProd").value);
+      document.getElementById("oSell2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("oSell1Lbl").textContent = dual ? "বিক্রয়মূল্য - রেট ১ (৳)" : "বিক্রয়মূল্য (৳)";
     }
     document.getElementById("oProd").addEventListener("change", syncOwnerUI);
 
     function syncMgrUI() {
-      const is14 = document.getElementById("mProd").value === "14.2kg";
-      document.getElementById("mDel2Wrap").classList.toggle("hidden", !is14);
-      document.getElementById("mDel1Lbl").textContent = is14 ? "ডেলিভারি (রেট ১)" : "মোট ডেলিভারি";
+      const dual = hasDualRate(document.getElementById("mProd").value);
+      document.getElementById("mDel2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("mDel1Lbl").textContent = dual ? "ডেলিভারি (রেট ১)" : "মোট ডেলিভারি";
     }
     document.getElementById("mProd").addEventListener("change", syncMgrUI);
 
     function syncGdkUI() {
-      const is14 = document.getElementById("gProd").value === "14.2kg";
+      const dual = hasDualRate(document.getElementById("gProd").value);
       const box = document.getElementById("boysBox");
       box.innerHTML = "";
       BOYS.forEach(b => {
-        box.innerHTML += is14
+        box.innerHTML += dual
           ? `<div class="grid grid-cols-3 gap-2 items-center bg-white p-2 rounded border">
                <span class="text-xs font-bold">${b}</span>
                <input id="b_${b}_1" type="number" placeholder="রেট ১" class="border p-1.5 rounded text-xs" />
@@ -295,10 +312,11 @@
 
     document.getElementById("saveOwnerBtn").addEventListener("click", () => {
       const p = document.getElementById("oProd").value;
+      const dual = hasDualRate(p);
       const op = Number(document.getElementById("oOpen").value) || 0;
       const buy = Number(document.getElementById("oBuy").value) || 0;
       const s1 = Number(document.getElementById("oSell1").value) || 0;
-      const s2 = p === "14.2kg" ? (Number(document.getElementById("oSell2").value) || 0) : 0;
+      const s2 = dual ? (Number(document.getElementById("oSell2").value) || 0) : 0;
 
       const db = getDB();
       if (op > 0) db.products[p].opening = op;
@@ -313,9 +331,10 @@
     document.getElementById("saveMgrBtn").addEventListener("click", () => {
       const d = dateEl.value;
       const p = document.getElementById("mProd").value;
+      const dual = hasDualRate(p);
       const rec = Number(document.getElementById("mRec").value) || 0;
       const d1 = Number(document.getElementById("mDel1").value) || 0;
-      const d2 = p === "14.2kg" ? (Number(document.getElementById("mDel2").value) || 0) : 0;
+      const d2 = dual ? (Number(document.getElementById("mDel2").value) || 0) : 0;
 
       const db = getDB();
       db.pendingM[`${d}_${p}`] = { rec, d1, d2 };
@@ -327,13 +346,13 @@
       const d = dateEl.value;
       const p = document.getElementById("gProd").value;
       const rec = Number(document.getElementById("gRec").value) || 0;
-      const is14 = p === "14.2kg";
+      const dual = hasDualRate(p);
       let d1 = 0, d2 = 0;
       const boys = {};
 
       BOYS.forEach(b => {
         const r1 = Number(document.getElementById(`b_${b}_1`).value) || 0;
-        const r2 = is14 ? (Number(document.getElementById(`b_${b}_2`).value) || 0) : 0;
+        const r2 = dual ? (Number(document.getElementById(`b_${b}_2`).value) || 0) : 0;
         d1 += r1;
         d2 += r2;
         boys[b] = { r1, r2 };
@@ -375,10 +394,11 @@
 
       Object.keys(PRODS).forEach(k => {
         const x = db.products[k];
+        const dual = hasDualRate(k);
         const sold = x.sold1 + x.sold2;
         const stock = x.opening + x.received - sold;
-        const prof = x.sold1 * (x.sell1 - x.buy) + (k === "14.2kg" ? x.sold2 * (x.sell2 - x.buy) : 0);
-        const soldTxt = k === "14.2kg" ? `${sold} (R1:${x.sold1}, R2:${x.sold2})` : `${sold}`;
+        const prof = x.sold1 * (x.sell1 - x.buy) + (dual ? x.sold2 * (x.sell2 - x.buy) : 0);
+        const soldTxt = dual ? `${sold} (R1:${x.sold1}, R2:${x.sold2})` : `${sold}`;
 
         rBody.innerHTML += `
           <tr>
@@ -394,10 +414,10 @@
       const lBody = document.getElementById("logBody");
       lBody.innerHTML = db.logs.length ? "" : `<tr><td colspan="5" class="p-3 text-center text-gray-500">কোনো লগ নেই</td></tr>`;
       db.logs.forEach(l => {
-        const is14 = l.prod === "14.2kg";
+        const dual = hasDualRate(l.prod);
         const bTxt = Object.entries(l.boys)
           .filter(([, v]) => (v.r1 + v.r2) > 0)
-          .map(([n, v]) => is14 ? `${n}(${v.r1}/${v.r2})` : `${n}(${v.r1})`)
+          .map(([n, v]) => dual ? `${n}(${v.r1}/${v.r2})` : `${n}(${v.r1})`)
           .join(", ") || "-";
         lBody.innerHTML += `
           <tr>
