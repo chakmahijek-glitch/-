@@ -228,67 +228,105 @@
   </div>
 
   <!-- ম্যানেজার প্যানেল -->
-  <div id="managerPanel" class="hidden bg-white p-5 rounded-xl shadow space-y-4">
-    <h3 class="font-bold text-lg border-b pb-2">ম্যানেজার দৈনিক এন্ট্রি</h3>
-    <div>
-      <label class="text-sm font-bold">সিলিন্ডার</label>
-      <select id="mProd" class="w-full border p-2 rounded mt-1">
-        <option value="14.2kg">১৪.২ কেজি</option>
-        <option value="19kg">১৯ কেজি</option>
-        <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
-        <option value="5kg_ftl">৫ কেজি FTL</option>
-        <option value="10kg_comp">১০ কেজি Composite</option>
-        <option value="10kg_ftl">১০ কেজি FTL</option>
-      </select>
-    </div>
-    <div>
-      <label class="text-sm font-bold">রিসিভ সিলিন্ডার</label>
-      <input id="mRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+  <div id="managerPanel" class="hidden space-y-6">
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-lg border-b pb-2">ম্যানেজার দৈনিক এন্ট্রি</h3>
       <div>
-        <label id="mDel1Lbl" class="text-sm font-bold">মোট ডেলিভারি</label>
-        <input id="mDel1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+        <label class="text-sm font-bold">সিলিন্ডার</label>
+        <select id="mProd" class="w-full border p-2 rounded mt-1">
+          <option value="14.2kg">১৪.২ কেজি</option>
+          <option value="19kg">১৯ কেজি</option>
+          <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+          <option value="5kg_ftl">৫ কেজি FTL</option>
+          <option value="10kg_comp">১০ কেজি Composite</option>
+          <option value="10kg_ftl">১০ কেজি FTL</option>
+        </select>
       </div>
-      <div id="mDel2Wrap" class="hidden">
-        <label class="text-sm font-bold text-blue-700">ডেলিভারি (রেট ২)</label>
-        <input id="mDel2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
+      <div>
+        <label class="text-sm font-bold">রিসিভ সিলিন্ডার</label>
+        <input id="mRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label id="mDel1Lbl" class="text-sm font-bold">মোট ডেলিভারি</label>
+          <input id="mDel1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+        </div>
+        <div id="mDel2Wrap" class="hidden">
+          <label class="text-sm font-bold text-blue-700">ডেলিভারি (রেট ২)</label>
+          <input id="mDel2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
+        </div>
+      </div>
+      <button id="saveMgrBtn" type="button" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">
+        ম্যানেজার হিসাব জমা দিন
+      </button>
+    </div>
+
+    <!-- ম্যানেজারের জন্য স্টক ও হিসাব অমিল দেখা -->
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক ও হিসাব মিল যাচাই</h3>
+      <div id="mgrDiffBox" class="space-y-2 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">সিলিন্ডার</th>
+              <th class="p-2 border">বর্তমান স্টক</th>
+            </tr>
+          </thead>
+          <tbody id="mgrStockBody"></tbody>
+        </table>
       </div>
     </div>
-    <button id="saveMgrBtn" type="button" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">
-      ম্যানেজার হিসাব জমা দিন
-    </button>
   </div>
 
   <!-- গোডাউন কিপার প্যানেল -->
-  <div id="godownPanel" class="hidden bg-white p-5 rounded-xl shadow space-y-4">
-    <h3 class="font-bold text-lg border-b pb-2">গোডাউন কিপার দৈনিক এন্ট্রি</h3>
-    <div>
-      <label class="text-sm font-bold">সিলিন্ডার</label>
-      <select id="gProd" class="w-full border p-2 rounded mt-1">
-        <option value="14.2kg">১৪.২ কেজি</option>
-        <option value="19kg">১৯ কেজি</option>
-        <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
-        <option value="5kg_ftl">৫ কেজি FTL</option>
-        <option value="10kg_comp">১০ কেজি Composite</option>
-        <option value="10kg_ftl">১০ কেজি FTL</option>
-      </select>
+  <div id="godownPanel" class="hidden space-y-6">
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-lg border-b pb-2">গোডাউন কিপার দৈনিক এন্ট্রি</h3>
+      <div>
+        <label class="text-sm font-bold">সিলিন্ডার</label>
+        <select id="gProd" class="w-full border p-2 rounded mt-1">
+          <option value="14.2kg">১৪.২ কেজি</option>
+          <option value="19kg">১৯ কেজি</option>
+          <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+          <option value="5kg_ftl">৫ কেজি FTL</option>
+          <option value="10kg_comp">১০ কেজি Composite</option>
+          <option value="10kg_ftl">১০ কেজি FTL</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-sm font-bold">গোডাউনে রিসিভ সিলিন্ডার</label>
+        <input id="gRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+      </div>
+      <div class="bg-gray-50 p-3 rounded border space-y-2">
+        <p class="text-sm font-bold">ডেলিভারি বয় অনুযায়ী ডেলিভারি:</p>
+        <div id="boysBox" class="space-y-2"></div>
+      </div>
+      <button id="saveGdkBtn" type="button" class="w-full bg-indigo-600 text-white py-2 rounded font-bold hover:bg-indigo-700">
+        গোডাউন হিসাব জমা দিন
+      </button>
     </div>
-    <div>
-      <label class="text-sm font-bold">গোডাউনে রিসিভ সিলিন্ডার</label>
-      <input id="gRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+
+    <!-- গোডাউন কিপারের জন্য স্টক ও হিসাব অমিল দেখা -->
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক ও হিসাব মিল যাচাই</h3>
+      <div id="gdkDiffBox" class="space-y-2 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">সিলিন্ডার</th>
+              <th class="p-2 border">বর্তমান স্টক</th>
+            </tr>
+          </thead>
+          <tbody id="gdkStockBody"></tbody>
+        </table>
+      </div>
     </div>
-    <div class="bg-gray-50 p-3 rounded border space-y-2">
-      <p class="text-sm font-bold">ডেলিভারি বয় অনুযায়ী ডেলিভারি:</p>
-      <div id="boysBox" class="space-y-2"></div>
-    </div>
-    <button id="saveGdkBtn" type="button" class="w-full bg-indigo-600 text-white py-2 rounded font-bold hover:bg-indigo-700">
-      গোডাউন হিসাব জমা দিন
-    </button>
   </div>
 
   <script>
-    const VERSION = "3.7";
+    const VERSION = "3.8";
     const STORAGE_KEY = "gas_db_v3";
     const DUAL_RATE_PRODS = ["14.2kg"];
     let activePeriod = "all";
@@ -487,4 +525,435 @@
     }
 
     document.getElementById("exportBtn").addEventListener("click", () => {
-      if (
+      if (loggedInRole !== "owner") return;
+      const db = getDB();
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gas-agency-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      if (loggedInRole !== "owner") return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const migrated = migrateFromLegacy(parsed);
+          setDB(migrated);
+          renderOwner();
+          alert("✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর হয়েছে!");
+        } catch (err) {
+          alert("⚠️ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন।");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("savePinsBtn").addEventListener("click", () => {
+      if (loggedInRole !== "owner") return;
+      const newOwnerPin = document.getElementById("setOwnerPin").value.trim();
+      const newMgrPin = document.getElementById("setMgrPin").value.trim();
+      const newGdkPin = document.getElementById("setGdkPin").value.trim();
+
+      if (!newOwnerPin && !newMgrPin && !newGdkPin) {
+        alert("অন্তত একটি নতুন পিন লিখুন।");
+        return;
+      }
+
+      const db = getDB();
+      if (newOwnerPin) db.users.owner.pin = newOwnerPin;
+      if (newMgrPin) db.users.manager.pin = newMgrPin;
+      if (newGdkPin) db.users.godown.pin = newGdkPin;
+      setDB(db);
+
+      document.getElementById("setOwnerPin").value = "";
+      document.getElementById("setMgrPin").value = "";
+      document.getElementById("setGdkPin").value = "";
+      alert("✅ পিন সফলভাবে আপডেট হয়েছে! পরবর্তী লগইনে নতুন পিন ব্যবহার করতে হবে।");
+    });
+
+    function isInPeriod(dateStr, period) {
+      if (period === "all") return true;
+      const d = new Date(dateStr + "T00:00:00");
+      const ref = new Date((dateEl.value || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+      if (isNaN(d.getTime()) || isNaN(ref.getTime())) return true;
+
+      if (period === "weekly") {
+        const diffDays = (ref - d) / (1000 * 60 * 60 * 24);
+        return diffDays >= 0 && diffDays < 7;
+      }
+      if (period === "monthly") {
+        return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+      }
+      if (period === "yearly") {
+        return d.getFullYear() === ref.getFullYear();
+      }
+      return true;
+    }
+
+    function getPeriodTitle(period, refDateStr) {
+      if (period === "weekly") return `রিপোর্ট পিরিয়ড: Weekly (${refDateStr} থেকে গত ৭ দিন)`;
+      if (period === "monthly") return `রিপোর্ট পিরিয়ড: Monthly (${refDateStr.slice(0, 7)} মাস)`;
+      if (period === "yearly") return `রিপোর্ট পিরিয়ড: Yearly (${refDateStr.slice(0, 4)} সাল)`;
+      return "রিপোর্ট পিরিয়ড: সব হিসাব (All)";
+    }
+
+    document.querySelectorAll(".period-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll(".period-btn").forEach(b => {
+          b.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800";
+        });
+        btn.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white";
+        renderOwner();
+      });
+    });
+
+    dateEl.addEventListener("change", () => {
+      if (loggedInRole === "owner") renderOwner();
+      if (loggedInRole === "manager") renderStaffStockAndDiff("mgr");
+      if (loggedInRole === "godown") renderStaffStockAndDiff("gdk");
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const db = getDB();
+      const role = document.getElementById("role").value;
+      const uid = document.getElementById("uid").value.trim().toLowerCase();
+      const pin = document.getElementById("pin").value.trim();
+      const err = document.getElementById("loginErr");
+      const userObj = db.users[role];
+
+      if (userObj && userObj.id === uid && String(userObj.pin) === pin) {
+        loggedInRole = role;
+        err.classList.add("hidden");
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("topBar").classList.remove("hidden");
+        document.getElementById("panelTitle").textContent = userObj.title;
+        hideAllPanels();
+
+        if (role === "owner") {
+          document.getElementById("ownerPanel").classList.remove("hidden");
+          syncOwnerUI();
+          renderOwner();
+        } else if (role === "manager") {
+          document.getElementById("managerPanel").classList.remove("hidden");
+          syncMgrUI();
+          renderStaffStockAndDiff("mgr");
+        } else if (role === "godown") {
+          document.getElementById("godownPanel").classList.remove("hidden");
+          syncGdkUI();
+          renderStaffStockAndDiff("gdk");
+        }
+      } else {
+        err.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      loggedInRole = null;
+      location.reload();
+    });
+
+    function syncOwnerUI() {
+      const dual = hasDualRate(document.getElementById("oProd").value);
+      document.getElementById("oSell2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("oSell1Lbl").textContent = dual ? "বিক্রয়মূল্য - রেট ১ (৳)" : "বিক্রয়মূল্য (৳)";
+    }
+    document.getElementById("oProd").addEventListener("change", syncOwnerUI);
+
+    function syncMgrUI() {
+      const dual = hasDualRate(document.getElementById("mProd").value);
+      document.getElementById("mDel2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("mDel1Lbl").textContent = dual ? "ডেলিভারি (রেট ১)" : "মোট ডেলিভারি";
+    }
+    document.getElementById("mProd").addEventListener("change", syncMgrUI);
+
+    function syncGdkUI() {
+      const dual = hasDualRate(document.getElementById("gProd").value);
+      const box = document.getElementById("boysBox");
+      box.innerHTML = "";
+      BOYS.forEach(b => {
+        box.innerHTML += dual
+          ? `<div class="grid grid-cols-3 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="রেট ১" class="border p-1.5 rounded text-xs" />
+               <input id="b_${b}_2" type="number" placeholder="রেট ২" class="border border-blue-300 p-1.5 rounded text-xs" />
+             </div>`
+          : `<div class="grid grid-cols-2 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="সংখ্যা" class="border p-1.5 rounded text-xs" />
+             </div>`;
+      });
+    }
+    document.getElementById("gProd").addEventListener("change", syncGdkUI);
+
+    document.getElementById("saveOwnerBtn").addEventListener("click", () => {
+      if (loggedInRole !== "owner") return;
+      const p = document.getElementById("oProd").value;
+      const dual = hasDualRate(p);
+      const op = Number(document.getElementById("oOpen").value) || 0;
+      const buy = Number(document.getElementById("oBuy").value) || 0;
+      const s1 = Number(document.getElementById("oSell1").value) || 0;
+      const s2 = dual ? (Number(document.getElementById("oSell2").value) || 0) : 0;
+
+      const db = getDB();
+      if (op > 0) db.products[p].opening = op;
+      if (buy > 0) db.products[p].buy = buy;
+      if (s1 > 0) db.products[p].sell1 = s1;
+      if (s2 > 0) db.products[p].sell2 = s2;
+      setDB(db);
+      alert("সেভ হয়েছে!");
+      renderOwner();
+    });
+
+    document.getElementById("saveMgrBtn").addEventListener("click", () => {
+      if (loggedInRole !== "manager") return;
+      const d = dateEl.value;
+      const p = document.getElementById("mProd").value;
+      const key = `${d}_${p}`;
+      const db = getDB();
+
+      if (db.lockedEntries && db.lockedEntries[key]) {
+        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে। ডাবল এন্ট্রি সম্ভব নয়।`);
+        return;
+      }
+
+      const dual = hasDualRate(p);
+      const rec = Number(document.getElementById("mRec").value) || 0;
+      const d1 = Number(document.getElementById("mDel1").value) || 0;
+      const d2 = dual ? (Number(document.getElementById("mDel2").value) || 0) : 0;
+
+      db.pendingM[key] = { rec, d1, d2 };
+      setDB(db);
+      reconcile(d, p);
+      renderStaffStockAndDiff("mgr");
+    });
+
+    document.getElementById("saveGdkBtn").addEventListener("click", () => {
+      if (loggedInRole !== "godown") return;
+      const d = dateEl.value;
+      const p = document.getElementById("gProd").value;
+      const key = `${d}_${p}`;
+      const db = getDB();
+
+      if (db.lockedEntries && db.lockedEntries[key]) {
+        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে। ডাবল এন্ট্রি সম্ভব নয়।`);
+        return;
+      }
+
+      const rec = Number(document.getElementById("gRec").value) || 0;
+      const dual = hasDualRate(p);
+      let d1 = 0, d2 = 0;
+      const boys = {};
+
+      BOYS.forEach(b => {
+        const r1 = Number(document.getElementById(`b_${b}_1`).value) || 0;
+        const r2 = dual ? (Number(document.getElementById(`b_${b}_2`).value) || 0) : 0;
+        d1 += r1;
+        d2 += r2;
+        boys[b] = { r1, r2 };
+      });
+
+      db.pendingG[key] = { rec, d1, d2, boys };
+      setDB(db);
+      reconcile(d, p);
+      renderStaffStockAndDiff("gdk");
+    });
+
+    function reconcile(d, p) {
+      const db = getDB();
+      const key = `${d}_${p}`;
+      const m = db.pendingM[key];
+      const g = db.pendingG[key];
+      if (!m || !g) {
+        alert("এন্ট্রি জমা হয়েছে। অপরজনের এন্ট্রির অপেক্ষায় আছে।");
+        return;
+      }
+      if (m.rec === g.rec && m.d1 === g.d1 && m.d2 === g.d2) {
+        db.products[p].received += m.rec;
+        db.products[p].sold1 += m.d1;
+        db.products[p].sold2 += m.d2;
+        db.logs.unshift({ date: d, prod: p, rec: m.rec, d1: m.d1, d2: m.d2, boys: g.boys });
+        db.lockedEntries[key] = true;
+        delete db.pendingM[key];
+        delete db.pendingG[key];
+        setDB(db);
+        alert("✅ হিসাব মিলে গেছে! ড্যাশবোর্ডে সেভ ও লক হয়েছে।");
+      } else {
+        alert("⚠️ হিসাব মেলেনি! নিচে অমিলের সংখ্যা দেখে সঠিক হিসাব দিন।");
+      }
+    }
+
+    function renderStaffStockAndDiff(prefix) {
+      const db = getDB();
+      const d = dateEl.value;
+      const diffBox = document.getElementById(prefix === "mgr" ? "mgrDiffBox" : "gdkDiffBox");
+      const stockBody = document.getElementById(prefix === "mgr" ? "mgrStockBody" : "gdkStockBody");
+
+      stockBody.innerHTML = "";
+      Object.keys(PRODS).forEach(k => {
+        const x = db.products[k];
+        const stock = x.opening + x.received - (x.sold1 + x.sold2);
+        stockBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border font-bold">${stock}</td>
+          </tr>`;
+      });
+
+      const items = [];
+      Object.keys(PRODS).forEach(k => {
+        const key = `${d}_${k}`;
+        const m = db.pendingM[key];
+        const g = db.pendingG[key];
+        if (!m && !g) return;
+
+        const dual = hasDualRate(k);
+        const mRec = m ? m.rec : 0;
+        const gRec = g ? g.rec : 0;
+        const recDiff = mRec - gRec;
+
+        const mD1 = m ? m.d1 : 0;
+        const gD1 = g ? g.d1 : 0;
+        const d1Diff = mD1 - gD1;
+
+        const mD2 = m ? m.d2 : 0;
+        const gD2 = g ? g.d2 : 0;
+        const d2Diff = mD2 - gD2;
+
+        if (!m || !g) {
+          items.push(`<div class="p-2.5 rounded bg-yellow-50 border border-yellow-200 text-yellow-900">
+            <strong>${PRODS[k]} (${d}):</strong> ${m ? "ম্যানেজারের এন্ট্রি আছে, গোডাউন কিপারের এন্ট্রি বাকি।" : "গোডাউন কিপারের এন্ট্রি আছে, ম্যানেজারের এন্ট্রি বাকি।"}
+          </div>`);
+          return;
+        }
+
+        if (recDiff === 0 && d1Diff === 0 && d2Diff === 0) {
+          items.push(`<div class="p-2.5 rounded bg-green-50 border border-green-200 text-green-800">
+            <strong>${PRODS[k]} (${d}):</strong> হিসাব মিলে গেছে।
+          </div>`);
+        } else {
+          const delMsg = dual
+            ? `রেট-১ পার্থক্য: <strong>${d1Diff > 0 ? "+" + d1Diff : d1Diff}</strong> (ম্যানেজার: ${mD1}, গোডাউন: ${gD1}) | রেট-২ পার্থক্য: <strong>${d2Diff > 0 ? "+" + d2Diff : d2Diff}</strong> (ম্যানেজার: ${mD2}, গোডাউন: ${gD2})`
+            : `ডেলিভারি পার্থক্য: <strong>${d1Diff > 0 ? "+" + d1Diff : d1Diff}</strong> (ম্যানেজার: ${mD1}, গোডাউন: ${gD1})`;
+
+          items.push(`<div class="p-2.5 rounded bg-red-50 border border-red-200 text-red-900 space-y-1">
+            <div><strong>${PRODS[k]} (${d}) — হিসাব মেলেনি:</strong></div>
+            <div>রিসিভ পার্থক্য: <strong>${recDiff > 0 ? "+" + recDiff : recDiff}</strong> (ম্যানেজার: ${mRec}, গোডাউন: ${gRec})</div>
+            <div>${delMsg}</div>
+          </div>`);
+        }
+      });
+
+      diffBox.innerHTML = items.length
+        ? items.join("")
+        : `<div class="p-2.5 rounded bg-gray-50 border text-gray-500">নির্বাচিত তারিখে (${d}) কোনো পেন্ডিং বা অমিল এন্ট্রি নেই।</div>`;
+    }
+
+    function renderOwner() {
+      if (loggedInRole !== "owner") return;
+      const db = getDB();
+      const refDate = dateEl.value || new Date().toISOString().slice(0, 10);
+      document.getElementById("periodLabel").textContent = getPeriodTitle(activePeriod, refDate);
+
+      const rBody = document.getElementById("reportBody");
+      rBody.innerHTML = "";
+
+      Object.keys(PRODS).forEach(k => {
+        const x = db.products[k];
+        const dual = hasDualRate(k);
+        const sold = x.sold1 + x.sold2;
+        const stock = x.opening + x.received - sold;
+        const prof = x.sold1 * (x.sell1 - x.buy) + (dual ? x.sold2 * (x.sell2 - x.buy) : 0);
+        const soldTxt = dual ? `${sold} (R1:${x.sold1}, R2:${x.sold2})` : `${sold}`;
+
+        rBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border">${x.opening}</td>
+            <td class="p-2 border text-blue-600">+${x.received}</td>
+            <td class="p-2 border text-red-600">-${soldTxt}</td>
+            <td class="p-2 border font-bold">${stock}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${prof}</td>
+          </tr>`;
+      });
+
+      const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
+      let totalRec = 0;
+      let totalDel = 0;
+      let totalProf = 0;
+
+      const prodSummary = {};
+      Object.keys(PRODS).forEach(k => {
+        prodSummary[k] = { rec: 0, d1: 0, d2: 0, prof: 0 };
+      });
+
+      filteredLogs.forEach(l => {
+        const x = db.products[l.prod] || { buy: 0, sell1: 0, sell2: 0 };
+        const dual = hasDualRate(l.prod);
+        const rec = l.rec || 0;
+        const d1 = l.d1 || 0;
+        const d2 = l.d2 || 0;
+        const rowProf = d1 * (x.sell1 - x.buy) + (dual ? d2 * (x.sell2 - x.buy) : 0);
+
+        totalRec += rec;
+        totalDel += d1 + d2;
+        totalProf += rowProf;
+
+        if (!prodSummary[l.prod]) {
+          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, prof: 0 };
+        }
+        prodSummary[l.prod].rec += rec;
+        prodSummary[l.prod].d1 += d1;
+        prodSummary[l.prod].d2 += d2;
+        prodSummary[l.prod].prof += rowProf;
+      });
+
+      document.getElementById("sumRec").textContent = `+${totalRec}`;
+      document.getElementById("sumDel").textContent = `${totalDel}`;
+      document.getElementById("sumProfit").textContent = `৳ ${totalProf}`;
+
+      const pBody = document.getElementById("periodProdBody");
+      pBody.innerHTML = "";
+      Object.keys(PRODS).forEach(k => {
+        const ps = prodSummary[k];
+        const dual = hasDualRate(k);
+        const sold = ps.d1 + ps.d2;
+        const soldTxt = dual ? `${sold} (R1:${ps.d1}, R2:${ps.d2})` : `${sold}`;
+        pBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border text-blue-600">+${ps.rec}</td>
+            <td class="p-2 border text-red-600">${soldTxt}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${ps.prof}</td>
+          </tr>`;
+      });
+
+      const lBody = document.getElementById("logBody");
+      lBody.innerHTML = filteredLogs.length ? "" : `<tr><td colspan="5" class="p-3 text-center text-gray-500">নির্বাচিত সময়ে কোনো লগ নেই</td></tr>`;
+      filteredLogs.forEach(l => {
+        const dual = hasDualRate(l.prod);
+        const bTxt = Object.entries(l.boys || {})
+          .filter(([, v]) => ((v.r1 || 0) + (v.r2 || 0)) > 0)
+          .map(([n, v]) => dual ? `${n}(${v.r1 || 0}/${v.r2 || 0})` : `${n}(${v.r1 || 0})`)
+          .join(", ") || "-";
+        lBody.innerHTML += `
+          <tr>
+            <td class="p-2 border">${l.date}</td>
+            <td class="p-2 border">${PRODS[l.prod] || l.prod}</td>
+            <td class="p-2 border">+${l.rec}</td>
+            <td class="p-2 border">${(l.d1 || 0) + (l.d2 || 0)}</td>
+            <td class="p-2 border">${bTxt}</td>
+          </tr>`;
+      });
+    }
+  </script>
+</body>
+</html>
