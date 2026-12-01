@@ -1,64 +1,414 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>গ্যাস এজেন্সি ম্যানেজমেন্ট সিস্টেম</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
-        .hidden { display: none; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>গ্যাস এজেন্সি হিসাব</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .hidden { display: none; }
+  </style>
 </head>
-<body class="p-4 max-w-4xl mx-auto">
+<body class="bg-gray-100 p-4 max-w-4xl mx-auto">
 
-    <!-- ১. লগইন স্ক্রিন -->
-    <div id="login-screen" class="bg-white p-6 rounded-xl shadow-md mt-10 max-w-md mx-auto">
-        <h2 class="text-2xl font-bold text-center text-blue-700 mb-6">গ্যাস স্টক ও অ্যাকাউন্টস লগইন</h2>
-        <div class="space-y-4">
-            <div>
-                <label class="block text-sm font-semibold text-gray-700">পদবী নির্বাচন করুন</label>
-                <select id="login-role" class="w-full mt-1 p-2 border rounded-lg bg-gray-50">
-                    <option value="owner">মালিক (Owner)</option>
-                    <option value="manager">ম্যানেজার (Manager)</option>
-                    <option value="godown">গোডাউন কিপার (Godown Keeper)</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700">ইউজার আইডি (User ID)</label>
-                <input type="text" id="login-id" placeholder="owner / manager / godown" class="w-full mt-1 p-2 border rounded-lg">
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700">পিন (PIN)</label>
-                <input type="password" id="login-pin" placeholder="****" class="w-full mt-1 p-2 border rounded-lg">
-            </div>
-            <button onclick="handleLogin()" class="w-full bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700">লগইন করুন</button>
-            <p id="login-error" class="text-red-500 text-sm text-center hidden">ভুল আইডি অথবা পিন!</p>
-        </div>
-        <div class="mt-4 text-xs text-gray-500 bg-gray-100 p-3 rounded">
-            <p><strong>ডেমো লগইন:</strong></p>
-            <p>মালিক: ID: <code>owner</code> | PIN: <code>1111</code></p>
-            <p>ম্যানেজার: ID: <code>manager</code> | PIN: <code>2222</code></p>
-            <p>গোডাউন কিপার: ID: <code>godown</code> | PIN: <code>3333</code></p>
-        </div>
+  <!-- লগইন স্ক্রিন -->
+  <div id="loginBox" class="bg-white p-6 rounded-xl shadow max-w-md mx-auto mt-10 space-y-4">
+    <h2 class="text-xl font-bold text-center text-blue-700">গ্যাস স্টক ও হিসাব লগইন</h2>
+
+    <div>
+      <label class="block text-sm font-semibold">পদবী</label>
+      <select id="role" class="w-full border p-2 rounded mt-1">
+        <option value="owner">মালিক (Owner)</option>
+        <option value="manager">ম্যানেজার (Manager)</option>
+        <option value="godown">গোডাউন কিপার (Godown Keeper)</option>
+      </select>
     </div>
 
-    <!-- হেডার, তারিখ এডিটর ও লগআউট বাটন -->
-    <div id="app-header" class="hidden flex flex-wrap justify-between items-center gap-3 bg-blue-800 text-white p-4 rounded-xl shadow mb-6">
+    <div>
+      <label class="block text-sm font-semibold">ইউজার আইডি</label>
+      <input id="uid" type="text" placeholder="owner / manager / godown" class="w-full border p-2 rounded mt-1" />
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold">পিন (PIN)</label>
+      <input id="pin" type="password" placeholder="****" class="w-full border p-2 rounded mt-1" />
+    </div>
+
+    <button id="loginBtn" type="button" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">
+      লগইন করুন
+    </button>
+
+    <p id="loginErr" class="text-red-600 text-sm text-center hidden">ভুল আইডি অথবা পিন!</p>
+
+    <div class="text-xs bg-gray-100 p-3 rounded text-gray-600 space-y-1">
+      <p><strong>মালিক:</strong> ID: <code>owner</code> | PIN: <code>1111</code></p>
+      <p><strong>ম্যানেজার:</strong> ID: <code>manager</code> | PIN: <code>2222</code></p>
+      <p><strong>গোডাউন কিপার:</strong> ID: <code>godown</code> | PIN: <code>3333</code></p>
+    </div>
+  </div>
+
+  <!-- হেডার ও তারিখ এডিটর -->
+  <div id="topBar" class="hidden bg-blue-800 text-white p-4 rounded-xl shadow mb-6 flex flex-wrap justify-between items-center gap-3">
+    <div>
+      <h1 id="panelTitle" class="text-lg font-bold">ড্যাশবোর্ড</h1>
+      <div class="mt-1 flex items-center gap-2">
+        <label for="entryDate" class="text-xs text-blue-200 font-semibold">তারিখ (এডিটযোগ্য):</label>
+        <input id="entryDate" type="date" class="text-black text-sm font-bold px-2 py-1 rounded bg-white" />
+      </div>
+    </div>
+    <button id="logoutBtn" type="button" class="bg-red-500 px-3 py-1.5 rounded text-sm font-bold hover:bg-red-600">
+      লগআউট
+    </button>
+  </div>
+
+  <!-- মালিক প্যানেল -->
+  <div id="ownerPanel" class="hidden space-y-6">
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-lg border-b pb-2">১. ওপেনিং স্টক ও মাসিক রেট</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-            <h1 class="text-lg font-bold" id="panel-title">ড্যাশবোর্ড</h1>
-            <div class="flex items-center gap-2 mt-1.5">
-                <label for="selected-date" class="text-xs text-blue-200 font-semibold">তারিখ নির্বাচন/এডিট:</label>
-                <input type="date" id="selected-date" class="text-gray-900 text-sm font-bold px-2.5 py-1 rounded bg-white border border-blue-300 cursor-pointer">
-            </div>
+          <label class="text-xs font-bold">সিলিন্ডার</label>
+          <select id="oProd" class="w-full border p-2 rounded mt-1">
+            <option value="14.2kg">১৪.২ কেজি (একক স্টক, ২ বিক্রয় রেট)</option>
+            <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+            <option value="5kg_ftl">৫ কেজি FTL</option>
+            <option value="10kg_comp">১০ কেজি Composite</option>
+            <option value="10kg_ftl">১০ কেজি FTL</option>
+          </select>
         </div>
-        <button onclick="logout()" class="bg-red-500 px-3 py-1.5 rounded text-sm font-semibold hover:bg-red-600">লগআউট</button>
+        <div>
+          <label class="text-xs font-bold">ওপেনিং স্টক</label>
+          <input id="oOpen" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+        </div>
+        <div>
+          <label class="text-xs font-bold">ক্রয়মূল্য (৳)</label>
+          <input id="oBuy" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+        </div>
+        <div>
+          <label id="oSell1Lbl" class="text-xs font-bold">বিক্রয়মূল্য - রেট ১ (৳)</label>
+          <input id="oSell1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+        </div>
+        <div id="oSell2Wrap">
+          <label class="text-xs font-bold text-blue-700">বিক্রয়মূল্য - রেট ২ (শুধু ১৪.২ কেজি)</label>
+          <input id="oSell2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
+        </div>
+      </div>
+      <button id="saveOwnerBtn" type="button" class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700">
+        সেটআপ সেভ করুন
+      </button>
     </div>
 
-    <!-- ২. মালিক প্যানেল (Owner Dashboard) -->
-    <div id="owner-panel" class="hidden space-y-6">
-        <div class="bg-white p-5 rounded-xl shadow">
-            <h3 class="text-lg font-bold text-gray-800 border-b pb-2 mb-4">১. ওপেনিং স্টক ও মাসিক রেট সেটআপ (মাসের শুরুতে)</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="
+    <div class="bg-white p-5 rounded-xl shadow">
+      <h3 class="font-bold text-lg border-b pb-2 mb-4">২. স্টক ও লাভ-লস রিপোর্ট</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">পণ্য</th>
+              <th class="p-2 border">ওপেনিং</th>
+              <th class="p-2 border">রিসিভ</th>
+              <th class="p-2 border">বিক্রি</th>
+              <th class="p-2 border">বর্তমান স্টক</th>
+              <th class="p-2 border">মোট লাভ (৳)</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-white p-5 rounded-xl shadow">
+      <h3 class="font-bold text-lg border-b pb-2 mb-4">৩. ভেরিফায়েড লগ</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">তারিখ</th>
+              <th class="p-2 border">পণ্য</th>
+              <th class="p-2 border">রিসিভ</th>
+              <th class="p-2 border">ডেলিভারি</th>
+              <th class="p-2 border">ডেলিভারি বয়</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ম্যানেজার প্যানেল -->
+  <div id="managerPanel" class="hidden bg-white p-5 rounded-xl shadow space-y-4">
+    <h3 class="font-bold text-lg border-b pb-2">ম্যানেজার দৈনিক এন্ট্রি</h3>
+    <div>
+      <label class="text-sm font-bold">সিলিন্ডার</label>
+      <select id="mProd" class="w-full border p-2 rounded mt-1">
+        <option value="14.2kg">১৪.২ কেজি</option>
+        <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+        <option value="5kg_ftl">৫ কেজি FTL</option>
+        <option value="10kg_comp">১০ কেজি Composite</option>
+        <option value="10kg_ftl">১০ কেজি FTL</option>
+      </select>
+    </div>
+    <div>
+      <label class="text-sm font-bold">রিসিভ সিলিন্ডার</label>
+      <input id="mRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label id="mDel1Lbl" class="text-sm font-bold">ডেলিভারি (রেট ১)</label>
+        <input id="mDel1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+      </div>
+      <div id="mDel2Wrap">
+        <label class="text-sm font-bold text-blue-700">ডেলিভারি (রেট ২)</label>
+        <input id="mDel2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
+      </div>
+    </div>
+    <button id="saveMgrBtn" type="button" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">
+      ম্যানেজার হিসাব জমা দিন
+    </button>
+  </div>
+
+  <!-- গোডাউন কিপার প্যানেল -->
+  <div id="godownPanel" class="hidden bg-white p-5 rounded-xl shadow space-y-4">
+    <h3 class="font-bold text-lg border-b pb-2">গোডাউন কিপার দৈনিক এন্ট্রি</h3>
+    <div>
+      <label class="text-sm font-bold">সিলিন্ডার</label>
+      <select id="gProd" class="w-full border p-2 rounded mt-1">
+        <option value="14.2kg">১৪.২ কেজি</option>
+        <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+        <option value="5kg_ftl">৫ কেজি FTL</option>
+        <option value="10kg_comp">১০ কেজি Composite</option>
+        <option value="10kg_ftl">১০ কেজি FTL</option>
+      </select>
+    </div>
+    <div>
+      <label class="text-sm font-bold">গোডাউনে রিসিভ সিলিন্ডার</label>
+      <input id="gRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+    </div>
+    <div class="bg-gray-50 p-3 rounded border space-y-2">
+      <p class="text-sm font-bold">ডেলিভারি বয় অনুযায়ী ডেলিভারি:</p>
+      <div id="boysBox" class="space-y-2"></div>
+    </div>
+    <button id="saveGdkBtn" type="button" class="w-full bg-indigo-600 text-white py-2 rounded font-bold hover:bg-indigo-700">
+      গোডাউন হিসাব জমা দিন
+    </button>
+  </div>
+
+  <script>
+    const VERSION = "3.0";
+    const USERS = {
+      owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
+      manager: { id: "manager", pin: "2222", title: "ম্যানেজার প্যানেল" },
+      godown: { id: "godown", pin: "3333", title: "গোডাউন কিপার প্যানেল" }
+    };
+    const PRODS = {
+      "14.2kg": "১৪.২ কেজি",
+      "5kg_dom": "৫ কেজি ডোমেস্টিক",
+      "5kg_ftl": "৫ কেজি FTL",
+      "10kg_comp": "১০ কেজি Composite",
+      "10kg_ftl": "১০ কেজি FTL"
+    };
+    const BOYS = ["Jurist", "Biswajit", "Ajit", "Prem", "Babul"];
+
+    const dateEl = document.getElementById("entryDate");
+    dateEl.value = new Date().toISOString().slice(0, 10);
+
+    function getDB() {
+      try {
+        const raw = JSON.parse(localStorage.getItem("gas_db_v3"));
+        if (raw && raw.version === VERSION) return raw;
+      } catch (e) {}
+      const fresh = { version: VERSION, products: {}, pendingM: {}, pendingG: {}, logs: [] };
+      Object.keys(PRODS).forEach(k => {
+        fresh.products[k] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
+      });
+      localStorage.setItem("gas_db_v3", JSON.stringify(fresh));
+      return fresh;
+    }
+
+    function setDB(db) {
+      localStorage.setItem("gas_db_v3", JSON.stringify(db));
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const role = document.getElementById("role").value;
+      const uid = document.getElementById("uid").value.trim();
+      const pin = document.getElementById("pin").value.trim();
+      const err = document.getElementById("loginErr");
+
+      if (USERS[role] && USERS[role].id === uid && USERS[role].pin === pin) {
+        err.classList.add("hidden");
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("topBar").classList.remove("hidden");
+        document.getElementById("panelTitle").textContent = USERS[role].title;
+
+        if (role === "owner") {
+          document.getElementById("ownerPanel").classList.remove("hidden");
+          syncOwnerUI();
+          renderOwner();
+        } else if (role === "manager") {
+          document.getElementById("managerPanel").classList.remove("hidden");
+          syncMgrUI();
+        } else {
+          document.getElementById("godownPanel").classList.remove("hidden");
+          syncGdkUI();
+        }
+      } else {
+        err.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => location.reload());
+
+    function syncOwnerUI() {
+      const is14 = document.getElementById("oProd").value === "14.2kg";
+      document.getElementById("oSell2Wrap").classList.toggle("hidden", !is14);
+      document.getElementById("oSell1Lbl").textContent = is14 ? "বিক্রয়মূল্য - রেট ১ (৳)" : "বিক্রয়মূল্য (৳)";
+    }
+    document.getElementById("oProd").addEventListener("change", syncOwnerUI);
+
+    function syncMgrUI() {
+      const is14 = document.getElementById("mProd").value === "14.2kg";
+      document.getElementById("mDel2Wrap").classList.toggle("hidden", !is14);
+      document.getElementById("mDel1Lbl").textContent = is14 ? "ডেলিভারি (রেট ১)" : "মোট ডেলিভারি";
+    }
+    document.getElementById("mProd").addEventListener("change", syncMgrUI);
+
+    function syncGdkUI() {
+      const is14 = document.getElementById("gProd").value === "14.2kg";
+      const box = document.getElementById("boysBox");
+      box.innerHTML = "";
+      BOYS.forEach(b => {
+        box.innerHTML += is14
+          ? `<div class="grid grid-cols-3 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="রেট ১" class="border p-1.5 rounded text-xs" />
+               <input id="b_${b}_2" type="number" placeholder="রেট ২" class="border border-blue-300 p-1.5 rounded text-xs" />
+             </div>`
+          : `<div class="grid grid-cols-2 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="সংখ্যা" class="border p-1.5 rounded text-xs" />
+             </div>`;
+      });
+    }
+    document.getElementById("gProd").addEventListener("change", syncGdkUI);
+
+    document.getElementById("saveOwnerBtn").addEventListener("click", () => {
+      const p = document.getElementById("oProd").value;
+      const op = Number(document.getElementById("oOpen").value) || 0;
+      const buy = Number(document.getElementById("oBuy").value) || 0;
+      const s1 = Number(document.getElementById("oSell1").value) || 0;
+      const s2 = p === "14.2kg" ? (Number(document.getElementById("oSell2").value) || 0) : 0;
+
+      const db = getDB();
+      if (op > 0) db.products[p].opening = op;
+      if (buy > 0) db.products[p].buy = buy;
+      if (s1 > 0) db.products[p].sell1 = s1;
+      if (s2 > 0) db.products[p].sell2 = s2;
+      setDB(db);
+      alert("সেভ হয়েছে!");
+      renderOwner();
+    });
+
+    document.getElementById("saveMgrBtn").addEventListener("click", () => {
+      const d = dateEl.value;
+      const p = document.getElementById("mProd").value;
+      const rec = Number(document.getElementById("mRec").value) || 0;
+      const d1 = Number(document.getElementById("mDel1").value) || 0;
+      const d2 = p === "14.2kg" ? (Number(document.getElementById("mDel2").value) || 0) : 0;
+
+      const db = getDB();
+      db.pendingM[`${d}_${p}`] = { rec, d1, d2 };
+      setDB(db);
+      reconcile(d, p);
+    });
+
+    document.getElementById("saveGdkBtn").addEventListener("click", () => {
+      const d = dateEl.value;
+      const p = document.getElementById("gProd").value;
+      const rec = Number(document.getElementById("gRec").value) || 0;
+      const is14 = p === "14.2kg";
+      let d1 = 0, d2 = 0;
+      const boys = {};
+
+      BOYS.forEach(b => {
+        const r1 = Number(document.getElementById(`b_${b}_1`).value) || 0;
+        const r2 = is14 ? (Number(document.getElementById(`b_${b}_2`).value) || 0) : 0;
+        d1 += r1;
+        d2 += r2;
+        boys[b] = { r1, r2 };
+      });
+
+      const db = getDB();
+      db.pendingG[`${d}_${p}`] = { rec, d1, d2, boys };
+      setDB(db);
+      reconcile(d, p);
+    });
+
+    function reconcile(d, p) {
+      const db = getDB();
+      const key = `${d}_${p}`;
+      const m = db.pendingM[key];
+      const g = db.pendingG[key];
+      if (!m || !g) {
+        alert("এন্ট্রি জমা হয়েছে। অপরজনের এন্ট্রির অপেক্ষায় আছে।");
+        return;
+      }
+      if (m.rec === g.rec && m.d1 === g.d1 && m.d2 === g.d2) {
+        db.products[p].received += m.rec;
+        db.products[p].sold1 += m.d1;
+        db.products[p].sold2 += m.d2;
+        db.logs.unshift({ date: d, prod: p, rec: m.rec, d1: m.d1, d2: m.d2, boys: g.boys });
+        delete db.pendingM[key];
+        delete db.pendingG[key];
+        setDB(db);
+        alert("✅ হিসাব মিলে গেছে! ড্যাশবোর্ডে সেভ হয়েছে।");
+      } else {
+        alert("⚠️ হিসাব মেলেনি! পুনরায় চেক করে দিন।");
+      }
+    }
+
+    function renderOwner() {
+      const db = getDB();
+      const rBody = document.getElementById("reportBody");
+      rBody.innerHTML = "";
+
+      Object.keys(PRODS).forEach(k => {
+        const x = db.products[k];
+        const sold = x.sold1 + x.sold2;
+        const stock = x.opening + x.received - sold;
+        const prof = x.sold1 * (x.sell1 - x.buy) + (k === "14.2kg" ? x.sold2 * (x.sell2 - x.buy) : 0);
+        const soldTxt = k === "14.2kg" ? `${sold} (R1:${x.sold1}, R2:${x.sold2})` : `${sold}`;
+
+        rBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border">${x.opening}</td>
+            <td class="p-2 border text-blue-600">+${x.received}</td>
+            <td class="p-2 border text-red-600">-${soldTxt}</td>
+            <td class="p-2 border font-bold">${stock}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${prof}</td>
+          </tr>`;
+      });
+
+      const lBody = document.getElementById("logBody");
+      lBody.innerHTML = db.logs.length ? "" : `<tr><td colspan="5" class="p-3 text-center text-gray-500">কোনো লগ নেই</td></tr>`;
+      db.logs.forEach(l => {
+        const is14 = l.prod === "14.2kg";
+        const bTxt = Object.entries(l.boys)
+          .filter(([, v]) => (v.r1 + v.r2) > 0)
+          .map(([n, v]) => is14 ? `${n}(${v.r1}/${v.r2})` : `${n}(${v.r1})`)
+          .join(", ") || "-";
+        lBody.innerHTML += `
+          <tr>
+            <td class="p-2 border">${l.date}</td>
+            <td class="p-2 border">${PRODS[l.prod]}</td>
+            <td class="p-2 border">+${l.rec}</td>
+            <td class="p-2 border">${l.d1 + l.d2}</td>
+            <td class="p-2 border">${bTxt}</td>
+          </tr>`;
+      });
+    }
+  </script>
+</body>
+</html>
