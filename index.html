@@ -63,6 +63,22 @@
 
   <!-- মালিক প্যানেল -->
   <div id="ownerPanel" class="hidden space-y-6">
+    <!-- ব্যাকআপ ও রিস্টোর বার -->
+    <div class="bg-white p-4 rounded-xl shadow flex flex-wrap justify-between items-center gap-2">
+      <div class="text-xs text-gray-600">
+        <strong>ডেটা সুরক্ষা:</strong> আপডেট বা ব্রাউজার পরিবর্তনের আগে ব্যাকআপ ডাউনলোড করে রাখুন।
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="exportBtn" type="button" class="bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-700">
+          ব্যাকআপ ডাউনলোড
+        </button>
+        <label class="bg-amber-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-amber-700 cursor-pointer">
+          ব্যাকআপ আপলোড
+          <input id="importFile" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+
     <div class="bg-white p-5 rounded-xl shadow space-y-4">
       <h3 class="font-bold text-lg border-b pb-2">১. ওপেনিং স্টক ও মাসিক রেট</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -118,8 +134,32 @@
       </div>
     </div>
 
-    <div class="bg-white p-5 rounded-xl shadow">
-      <h3 class="font-bold text-lg border-b pb-2 mb-4">৩. ভেরিফায়েড লগ</h3>
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+        <h3 class="font-bold text-lg">৩. রিপোর্ট ও ভেরিফায়েড লগ</h3>
+        <div class="flex flex-wrap gap-1.5" id="reportFilterBtns">
+          <button type="button" data-period="all" class="period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">All</button>
+          <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Weekly</button>
+          <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Monthly</button>
+          <button type="button" data-period="yearly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Yearly</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50 p-3 rounded border border-blue-100">
+        <div>
+          <p class="text-xs text-gray-600">নির্বাচিত সময়ের রিসিভ</p>
+          <p id="sumRec" class="text-base font-bold text-blue-700">0</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-600">নির্বাচিত সময়ের ডেলিভারি</p>
+          <p id="sumDel" class="text-base font-bold text-red-600">0</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-600">নির্বাচিত সময়ের লাভ</p>
+          <p id="sumProfit" class="text-base font-bold text-green-700">৳ 0</p>
+        </div>
+      </div>
+
       <div class="overflow-x-auto">
         <table class="w-full text-xs border text-left">
           <thead class="bg-gray-100">
@@ -198,8 +238,10 @@
   </div>
 
   <script>
-    const VERSION = "3.3";
+    const VERSION = "3.5";
+    const STORAGE_KEY = "gas_db_v3";
     const DUAL_RATE_PRODS = ["14.2kg"];
+    let activePeriod = "all";
 
     const USERS = {
       owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
@@ -223,29 +265,206 @@
       return DUAL_RATE_PRODS.includes(prodKey);
     }
 
-    function createFreshDB() {
-      const fresh = { version: VERSION, products: {}, pendingM: {}, pendingG: {}, logs: [] };
+    function createEmptyStructure() {
+      const db = { version: VERSION, products: {}, pendingM: {}, pendingG: {}, logs: [] };
       Object.keys(PRODS).forEach(k => {
-        fresh.products[k] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
+        db.products[k] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
       });
+      return db;
+    }
+
+    // পুরনো ডেটা খুঁজে নতুন ভার্সনে অটো-ট্রান্সফার/মাইগ্রেট করার ফাংশন
+    function migrateFromLegacy(oldData) {
+      const fresh = createEmptyStructure();
+      if (!oldData || typeof oldData !== "object") return fresh;
+
+      // প্রোডাক্ট ডেটা মাইগ্রেশন
+      if (oldData.products && typeof oldData.products === "object") {
+        Object.keys(PRODS).forEach(k => {
+          const op = oldData.products[k];
+          if (op) {
+            const oldSold = Number(op.sold) || 0;
+            fresh.products[k] = {
+              opening: Number(op.opening) || 0,
+              received: Number(op.received) || 0,
+              sold1: op.sold1 !== undefined ? (Number(op.sold1) || 0) : oldSold,
+              sold2: Number(op.sold2) || 0,
+              buy: Number(op.buy ?? op.buyRate) || 0,
+              sell1: Number(op.sell1 ?? op.sellRate1 ?? op.sellRate) || 0,
+              sell2: Number(op.sell2 ?? op.sellRate2) || 0
+            };
+          }
+        });
+      }
+
+      // পেন্ডিং এন্ট্রি মাইগ্রেশন
+      if (oldData.pendingM && typeof oldData.pendingM === "object") {
+        fresh.pendingM = oldData.pendingM;
+      } else if (oldData.pending_mgr && typeof oldData.pending_mgr === "object") {
+        Object.entries(oldData.pending_mgr).forEach(([k, v]) => {
+          fresh.pendingM[k] = {
+            rec: Number(v.rec ?? v.received) || 0,
+            d1: Number(v.d1 ?? v.del1 ?? v.delivered) || 0,
+            d2: Number(v.d2 ?? v.del2) || 0
+          };
+        });
+      }
+
+      if (oldData.pendingG && typeof oldData.pendingG === "object") {
+        fresh.pendingG = oldData.pendingG;
+      } else if (oldData.pending_gdk && typeof oldData.pending_gdk === "object") {
+        Object.entries(oldData.pending_gdk).forEach(([k, v]) => {
+          fresh.pendingG[k] = {
+            rec: Number(v.rec ?? v.received) || 0,
+            d1: Number(v.d1 ?? v.del1 ?? v.delivered) || 0,
+            d2: Number(v.d2 ?? v.del2) || 0,
+            boys: v.boys || {}
+          };
+        });
+      }
+
+      // লগ ডেটা মাইগ্রেশন
+      const rawLogs = Array.isArray(oldData.logs) ? oldData.logs : (Array.isArray(oldData.verified_logs) ? oldData.verified_logs : []);
+      fresh.logs = rawLogs.map(l => {
+        const normalizedBoys = {};
+        if (l.boys || l.deliveryBoys) {
+          const srcBoys = l.boys || l.deliveryBoys;
+          Object.entries(srcBoys).forEach(([bName, val]) => {
+            if (typeof val === "number") {
+              normalizedBoys[bName] = { r1: val, r2: 0 };
+            } else if (val && typeof val === "object") {
+              normalizedBoys[bName] = { r1: Number(val.r1) || 0, r2: Number(val.r2) || 0 };
+            }
+          });
+        }
+        return {
+          date: l.date || new Date().toISOString().slice(0, 10),
+          prod: l.prod || l.product || "14.2kg",
+          rec: Number(l.rec ?? l.received) || 0,
+          d1: Number(l.d1 ?? l.del1 ?? l.delivered) || 0,
+          d2: Number(l.d2 ?? l.del2) || 0,
+          boys: normalizedBoys
+        };
+      });
+
       return fresh;
+    }
+
+    function findAnyExistingLocalData() {
+      const candidateKeys = [STORAGE_KEY, "gas_agency_db"];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.includes("gas") || key.includes("agency")) && !candidateKeys.includes(key)) {
+          candidateKeys.push(key);
+        }
+      }
+      for (const k of candidateKeys) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && (parsed.products || parsed.logs || parsed.verified_logs)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
     }
 
     function getDB() {
       try {
-        const raw = JSON.parse(localStorage.getItem("gas_db_v3"));
-        if (raw && raw.version === VERSION && raw.products && raw.products["19kg"]) return raw;
+        const currentRaw = localStorage.getItem(STORAGE_KEY);
+        if (currentRaw) {
+          const parsed = JSON.parse(currentRaw);
+          if (parsed && parsed.version === VERSION && parsed.products && parsed.products["19kg"]) {
+            return parsed;
+          }
+          const migrated = migrateFromLegacy(parsed);
+          setDB(migrated);
+          return migrated;
+        }
+
+        const legacy = findAnyExistingLocalData();
+        if (legacy) {
+          const migrated = migrateFromLegacy(legacy);
+          setDB(migrated);
+          return migrated;
+        }
       } catch (e) {}
-      const fresh = createFreshDB();
+
+      const fresh = createEmptyStructure();
       setDB(fresh);
       return fresh;
     }
 
     function setDB(db) {
       try {
-        localStorage.setItem("gas_db_v3", JSON.stringify(db));
+        db.version = VERSION;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       } catch (e) {}
     }
+
+    // ব্যাকআপ ডাউনলোড ও আপলোড
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const db = getDB();
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gas-agency-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const migrated = migrateFromLegacy(parsed);
+          setDB(migrated);
+          renderOwner();
+          alert("✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর হয়েছে!");
+        } catch (err) {
+          alert("⚠️ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন।");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    function isInPeriod(dateStr, period) {
+      if (period === "all") return true;
+      const d = new Date(dateStr + "T00:00:00");
+      const ref = new Date((dateEl.value || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+      if (isNaN(d.getTime()) || isNaN(ref.getTime())) return true;
+
+      if (period === "weekly") {
+        const diffDays = (ref - d) / (1000 * 60 * 60 * 24);
+        return diffDays >= 0 && diffDays < 7;
+      }
+      if (period === "monthly") {
+        return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+      }
+      if (period === "yearly") {
+        return d.getFullYear() === ref.getFullYear();
+      }
+      return true;
+    }
+
+    document.querySelectorAll(".period-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll(".period-btn").forEach(b => {
+          b.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800";
+        });
+        btn.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white";
+        renderOwner();
+      });
+    });
 
     document.getElementById("loginBtn").addEventListener("click", () => {
       const role = document.getElementById("role").value;
@@ -411,20 +630,37 @@
           </tr>`;
       });
 
-      const lBody = document.getElementById("logBody");
-      lBody.innerHTML = db.logs.length ? "" : `<tr><td colspan="5" class="p-3 text-center text-gray-500">কোনো লগ নেই</td></tr>`;
-      db.logs.forEach(l => {
+      const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
+      let totalRec = 0;
+      let totalDel = 0;
+      let totalProf = 0;
+
+      filteredLogs.forEach(l => {
+        const x = db.products[l.prod] || { buy: 0, sell1: 0, sell2: 0 };
         const dual = hasDualRate(l.prod);
-        const bTxt = Object.entries(l.boys)
-          .filter(([, v]) => (v.r1 + v.r2) > 0)
-          .map(([n, v]) => dual ? `${n}(${v.r1}/${v.r2})` : `${n}(${v.r1})`)
+        totalRec += l.rec || 0;
+        totalDel += (l.d1 || 0) + (l.d2 || 0);
+        totalProf += (l.d1 || 0) * (x.sell1 - x.buy) + (dual ? (l.d2 || 0) * (x.sell2 - x.buy) : 0);
+      });
+
+      document.getElementById("sumRec").textContent = `+${totalRec}`;
+      document.getElementById("sumDel").textContent = `${totalDel}`;
+      document.getElementById("sumProfit").textContent = `৳ ${totalProf}`;
+
+      const lBody = document.getElementById("logBody");
+      lBody.innerHTML = filteredLogs.length ? "" : `<tr><td colspan="5" class="p-3 text-center text-gray-500">নির্বাচিত সময়ে কোনো লগ নেই</td></tr>`;
+      filteredLogs.forEach(l => {
+        const dual = hasDualRate(l.prod);
+        const bTxt = Object.entries(l.boys || {})
+          .filter(([, v]) => ((v.r1 || 0) + (v.r2 || 0)) > 0)
+          .map(([n, v]) => dual ? `${n}(${v.r1 || 0}/${v.r2 || 0})` : `${n}(${v.r1 || 0})`)
           .join(", ") || "-";
         lBody.innerHTML += `
           <tr>
             <td class="p-2 border">${l.date}</td>
-            <td class="p-2 border">${PRODS[l.prod]}</td>
+            <td class="p-2 border">${PRODS[l.prod] || l.prod}</td>
             <td class="p-2 border">+${l.rec}</td>
-            <td class="p-2 border">${l.d1 + l.d2}</td>
+            <td class="p-2 border">${(l.d1 || 0) + (l.d2 || 0)}</td>
             <td class="p-2 border">${bTxt}</td>
           </tr>`;
       });
