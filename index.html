@@ -275,4 +275,470 @@
     const USERS = {
       owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
       manager: { id: "manager", pin: "2222", title: "ম্যানেজার প্যানেল" },
-      godown: { id: "godown", pin: "3333",
+      godown: { id: "godown", pin: "3333", title: "গোডাউন কিপার প্যানেল" }
+    };
+    const PRODS = {
+      "14.2kg": "১৪.২ কেজি",
+      "19kg": "১৯ কেজি",
+      "5kg_dom": "৫ কেজি ডোমেস্টিক",
+      "5kg_ftl": "৫ কেজি FTL",
+      "10kg_comp": "১০ কেজি Composite",
+      "10kg_ftl": "১০ কেজি FTL"
+    };
+    const BOYS = ["Jurist", "Biswajit", "Ajit", "Prem", "Babul"];
+
+    const dateEl = document.getElementById("entryDate");
+    dateEl.value = new Date().toISOString().slice(0, 10);
+
+    function hasDualRate(prodKey) {
+      return DUAL_RATE_PRODS.includes(prodKey);
+    }
+
+    function createEmptyStructure() {
+      const db = { version: VERSION, products: {}, pendingM: {}, pendingG: {}, logs: [] };
+      Object.keys(PRODS).forEach(k => {
+        db.products[k] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
+      });
+      return db;
+    }
+
+    function migrateFromLegacy(oldData) {
+      const fresh = createEmptyStructure();
+      if (!oldData || typeof oldData !== "object") return fresh;
+
+      if (oldData.products && typeof oldData.products === "object") {
+        Object.keys(PRODS).forEach(k => {
+          const op = oldData.products[k];
+          if (op) {
+            const oldSold = Number(op.sold) || 0;
+            fresh.products[k] = {
+              opening: Number(op.opening) || 0,
+              received: Number(op.received) || 0,
+              sold1: op.sold1 !== undefined ? (Number(op.sold1) || 0) : oldSold,
+              sold2: Number(op.sold2) || 0,
+              buy: Number(op.buy ?? op.buyRate) || 0,
+              sell1: Number(op.sell1 ?? op.sellRate1 ?? op.sellRate) || 0,
+              sell2: Number(op.sell2 ?? op.sellRate2) || 0
+            };
+          }
+        });
+      }
+
+      if (oldData.pendingM && typeof oldData.pendingM === "object") {
+        fresh.pendingM = oldData.pendingM;
+      } else if (oldData.pending_mgr && typeof oldData.pending_mgr === "object") {
+        Object.entries(oldData.pending_mgr).forEach(([k, v]) => {
+          fresh.pendingM[k] = {
+            rec: Number(v.rec ?? v.received) || 0,
+            d1: Number(v.d1 ?? v.del1 ?? v.delivered) || 0,
+            d2: Number(v.d2 ?? v.del2) || 0
+          };
+        });
+      }
+
+      if (oldData.pendingG && typeof oldData.pendingG === "object") {
+        fresh.pendingG = oldData.pendingG;
+      } else if (oldData.pending_gdk && typeof oldData.pending_gdk === "object") {
+        Object.entries(oldData.pending_gdk).forEach(([k, v]) => {
+          fresh.pendingG[k] = {
+            rec: Number(v.rec ?? v.received) || 0,
+            d1: Number(v.d1 ?? v.del1 ?? v.delivered) || 0,
+            d2: Number(v.d2 ?? v.del2) || 0,
+            boys: v.boys || {}
+          };
+        });
+      }
+
+      const rawLogs = Array.isArray(oldData.logs) ? oldData.logs : (Array.isArray(oldData.verified_logs) ? oldData.verified_logs : []);
+      fresh.logs = rawLogs.map(l => {
+        const normalizedBoys = {};
+        if (l.boys || l.deliveryBoys) {
+          const srcBoys = l.boys || l.deliveryBoys;
+          Object.entries(srcBoys).forEach(([bName, val]) => {
+            if (typeof val === "number") {
+              normalizedBoys[bName] = { r1: val, r2: 0 };
+            } else if (val && typeof val === "object") {
+              normalizedBoys[bName] = { r1: Number(val.r1) || 0, r2: Number(val.r2) || 0 };
+            }
+          });
+        }
+        return {
+          date: l.date || new Date().toISOString().slice(0, 10),
+          prod: l.prod || l.product || "14.2kg",
+          rec: Number(l.rec ?? l.received) || 0,
+          d1: Number(l.d1 ?? l.del1 ?? l.delivered) || 0,
+          d2: Number(l.d2 ?? l.del2) || 0,
+          boys: normalizedBoys
+        };
+      });
+
+      return fresh;
+    }
+
+    function findAnyExistingLocalData() {
+      const candidateKeys = [STORAGE_KEY, "gas_agency_db"];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.includes("gas") || key.includes("agency")) && !candidateKeys.includes(key)) {
+          candidateKeys.push(key);
+        }
+      }
+      for (const k of candidateKeys) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && (parsed.products || parsed.logs || parsed.verified_logs)) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function getDB() {
+      try {
+        const currentRaw = localStorage.getItem(STORAGE_KEY);
+        if (currentRaw) {
+          const parsed = JSON.parse(currentRaw);
+          if (parsed && parsed.version === VERSION && parsed.products && parsed.products["19kg"]) {
+            return parsed;
+          }
+          const migrated = migrateFromLegacy(parsed);
+          setDB(migrated);
+          return migrated;
+        }
+
+        const legacy = findAnyExistingLocalData();
+        if (legacy) {
+          const migrated = migrateFromLegacy(legacy);
+          setDB(migrated);
+          return migrated;
+        }
+      } catch (e) {}
+
+      const fresh = createEmptyStructure();
+      setDB(fresh);
+      return fresh;
+    }
+
+    function setDB(db) {
+      try {
+        db.version = VERSION;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {}
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const db = getDB();
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gas-agency-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const migrated = migrateFromLegacy(parsed);
+          setDB(migrated);
+          renderOwner();
+          alert("✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর হয়েছে!");
+        } catch (err) {
+          alert("⚠️ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন।");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    function isInPeriod(dateStr, period) {
+      if (period === "all") return true;
+      const d = new Date(dateStr + "T00:00:00");
+      const ref = new Date((dateEl.value || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+      if (isNaN(d.getTime()) || isNaN(ref.getTime())) return true;
+
+      if (period === "weekly") {
+        const diffDays = (ref - d) / (1000 * 60 * 60 * 24);
+        return diffDays >= 0 && diffDays < 7;
+      }
+      if (period === "monthly") {
+        return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+      }
+      if (period === "yearly") {
+        return d.getFullYear() === ref.getFullYear();
+      }
+      return true;
+    }
+
+    function getPeriodTitle(period, refDateStr) {
+      if (period === "weekly") return `রিপোর্ট পিরিয়ড: Weekly (${refDateStr} থেকে গত ৭ দিন)`;
+      if (period === "monthly") return `রিপোর্ট পিরিয়ড: Monthly (${refDateStr.slice(0, 7)} মাস)`;
+      if (period === "yearly") return `রিপোর্ট পিরিয়ড: Yearly (${refDateStr.slice(0, 4)} সাল)`;
+      return "রিপোর্ট পিরিয়ড: সব হিসাব (All)";
+    }
+
+    document.querySelectorAll(".period-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll(".period-btn").forEach(b => {
+          b.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800";
+        });
+        btn.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white";
+        renderOwner();
+      });
+    });
+
+    dateEl.addEventListener("change", () => {
+      if (!document.getElementById("ownerPanel").classList.contains("hidden")) {
+        renderOwner();
+      }
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const role = document.getElementById("role").value;
+      const uid = document.getElementById("uid").value.trim().toLowerCase();
+      const pin = document.getElementById("pin").value.trim();
+      const err = document.getElementById("loginErr");
+
+      if (USERS[role] && USERS[role].id === uid && USERS[role].pin === pin) {
+        err.classList.add("hidden");
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("topBar").classList.remove("hidden");
+        document.getElementById("panelTitle").textContent = USERS[role].title;
+
+        if (role === "owner") {
+          document.getElementById("ownerPanel").classList.remove("hidden");
+          syncOwnerUI();
+          renderOwner();
+        } else if (role === "manager") {
+          document.getElementById("managerPanel").classList.remove("hidden");
+          syncMgrUI();
+        } else {
+          document.getElementById("godownPanel").classList.remove("hidden");
+          syncGdkUI();
+        }
+      } else {
+        err.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => location.reload());
+
+    function syncOwnerUI() {
+      const dual = hasDualRate(document.getElementById("oProd").value);
+      document.getElementById("oSell2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("oSell1Lbl").textContent = dual ? "বিক্রয়মূল্য - রেট ১ (৳)" : "বিক্রয়মূল্য (৳)";
+    }
+    document.getElementById("oProd").addEventListener("change", syncOwnerUI);
+
+    function syncMgrUI() {
+      const dual = hasDualRate(document.getElementById("mProd").value);
+      document.getElementById("mDel2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("mDel1Lbl").textContent = dual ? "ডেলিভারি (রেট ১)" : "মোট ডেলিভারি";
+    }
+    document.getElementById("mProd").addEventListener("change", syncMgrUI);
+
+    function syncGdkUI() {
+      const dual = hasDualRate(document.getElementById("gProd").value);
+      const box = document.getElementById("boysBox");
+      box.innerHTML = "";
+      BOYS.forEach(b => {
+        box.innerHTML += dual
+          ? `<div class="grid grid-cols-3 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="রেট ১" class="border p-1.5 rounded text-xs" />
+               <input id="b_${b}_2" type="number" placeholder="রেট ২" class="border border-blue-300 p-1.5 rounded text-xs" />
+             </div>`
+          : `<div class="grid grid-cols-2 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="সংখ্যা" class="border p-1.5 rounded text-xs" />
+             </div>`;
+      });
+    }
+    document.getElementById("gProd").addEventListener("change", syncGdkUI);
+
+    document.getElementById("saveOwnerBtn").addEventListener("click", () => {
+      const p = document.getElementById("oProd").value;
+      const dual = hasDualRate(p);
+      const op = Number(document.getElementById("oOpen").value) || 0;
+      const buy = Number(document.getElementById("oBuy").value) || 0;
+      const s1 = Number(document.getElementById("oSell1").value) || 0;
+      const s2 = dual ? (Number(document.getElementById("oSell2").value) || 0) : 0;
+
+      const db = getDB();
+      if (op > 0) db.products[p].opening = op;
+      if (buy > 0) db.products[p].buy = buy;
+      if (s1 > 0) db.products[p].sell1 = s1;
+      if (s2 > 0) db.products[p].sell2 = s2;
+      setDB(db);
+      alert("সেভ হয়েছে!");
+      renderOwner();
+    });
+
+    document.getElementById("saveMgrBtn").addEventListener("click", () => {
+      const d = dateEl.value;
+      const p = document.getElementById("mProd").value;
+      const dual = hasDualRate(p);
+      const rec = Number(document.getElementById("mRec").value) || 0;
+      const d1 = Number(document.getElementById("mDel1").value) || 0;
+      const d2 = dual ? (Number(document.getElementById("mDel2").value) || 0) : 0;
+
+      const db = getDB();
+      db.pendingM[`${d}_${p}`] = { rec, d1, d2 };
+      setDB(db);
+      reconcile(d, p);
+    });
+
+    document.getElementById("saveGdkBtn").addEventListener("click", () => {
+      const d = dateEl.value;
+      const p = document.getElementById("gProd").value;
+      const rec = Number(document.getElementById("gRec").value) || 0;
+      const dual = hasDualRate(p);
+      let d1 = 0, d2 = 0;
+      const boys = {};
+
+      BOYS.forEach(b => {
+        const r1 = Number(document.getElementById(`b_${b}_1`).value) || 0;
+        const r2 = dual ? (Number(document.getElementById(`b_${b}_2`).value) || 0) : 0;
+        d1 += r1;
+        d2 += r2;
+        boys[b] = { r1, r2 };
+      });
+
+      const db = getDB();
+      db.pendingG[`${d}_${p}`] = { rec, d1, d2, boys };
+      setDB(db);
+      reconcile(d, p);
+    });
+
+    function reconcile(d, p) {
+      const db = getDB();
+      const key = `${d}_${p}`;
+      const m = db.pendingM[key];
+      const g = db.pendingG[key];
+      if (!m || !g) {
+        alert("এন্ট্রি জমা হয়েছে। অপরজনের এন্ট্রির অপেক্ষায় আছে।");
+        return;
+      }
+      if (m.rec === g.rec && m.d1 === g.d1 && m.d2 === g.d2) {
+        db.products[p].received += m.rec;
+        db.products[p].sold1 += m.d1;
+        db.products[p].sold2 += m.d2;
+        db.logs.unshift({ date: d, prod: p, rec: m.rec, d1: m.d1, d2: m.d2, boys: g.boys });
+        delete db.pendingM[key];
+        delete db.pendingG[key];
+        setDB(db);
+        alert("✅ হিসাব মিলে গেছে! ড্যাশবোর্ডে সেভ হয়েছে।");
+      } else {
+        alert("⚠️ হিসাব মেলেনি! পুনরায় চেক করে দিন।");
+      }
+    }
+
+    function renderOwner() {
+      const db = getDB();
+      const refDate = dateEl.value || new Date().toISOString().slice(0, 10);
+      document.getElementById("periodLabel").textContent = getPeriodTitle(activePeriod, refDate);
+
+      const rBody = document.getElementById("reportBody");
+      rBody.innerHTML = "";
+
+      Object.keys(PRODS).forEach(k => {
+        const x = db.products[k];
+        const dual = hasDualRate(k);
+        const sold = x.sold1 + x.sold2;
+        const stock = x.opening + x.received - sold;
+        const prof = x.sold1 * (x.sell1 - x.buy) + (dual ? x.sold2 * (x.sell2 - x.buy) : 0);
+        const soldTxt = dual ? `${sold} (R1:${x.sold1}, R2:${x.sold2})` : `${sold}`;
+
+        rBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border">${x.opening}</td>
+            <td class="p-2 border text-blue-600">+${x.received}</td>
+            <td class="p-2 border text-red-600">-${soldTxt}</td>
+            <td class="p-2 border font-bold">${stock}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${prof}</td>
+          </tr>`;
+      });
+
+      const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
+      let totalRec = 0;
+      let totalDel = 0;
+      let totalProf = 0;
+
+      const prodSummary = {};
+      Object.keys(PRODS).forEach(k => {
+        prodSummary[k] = { rec: 0, d1: 0, d2: 0, prof: 0 };
+      });
+
+      filteredLogs.forEach(l => {
+        const x = db.products[l.prod] || { buy: 0, sell1: 0, sell2: 0 };
+        const dual = hasDualRate(l.prod);
+        const rec = l.rec || 0;
+        const d1 = l.d1 || 0;
+        const d2 = l.d2 || 0;
+        const rowProf = d1 * (x.sell1 - x.buy) + (dual ? d2 * (x.sell2 - x.buy) : 0);
+
+        totalRec += rec;
+        totalDel += d1 + d2;
+        totalProf += rowProf;
+
+        if (!prodSummary[l.prod]) {
+          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, prof: 0 };
+        }
+        prodSummary[l.prod].rec += rec;
+        prodSummary[l.prod].d1 += d1;
+        prodSummary[l.prod].d2 += d2;
+        prodSummary[l.prod].prof += rowProf;
+      });
+
+      document.getElementById("sumRec").textContent = `+${totalRec}`;
+      document.getElementById("sumDel").textContent = `${totalDel}`;
+      document.getElementById("sumProfit").textContent = `৳ ${totalProf}`;
+
+      const pBody = document.getElementById("periodProdBody");
+      pBody.innerHTML = "";
+      Object.keys(PRODS).forEach(k => {
+        const ps = prodSummary[k];
+        const dual = hasDualRate(k);
+        const sold = ps.d1 + ps.d2;
+        const soldTxt = dual ? `${sold} (R1:${ps.d1}, R2:${ps.d2})` : `${sold}`;
+        pBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border text-blue-600">+${ps.rec}</td>
+            <td class="p-2 border text-red-600">${soldTxt}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${ps.prof}</td>
+          </tr>`;
+      });
+
+      const lBody = document.getElementById("logBody");
+      lBody.innerHTML = filteredLogs.length ? "" : `<tr><td colspan="5" class="p-3 text-center text-gray-500">নির্বাচিত সময়ে কোনো লগ নেই</td></tr>`;
+      filteredLogs.forEach(l => {
+        const dual = hasDualRate(l.prod);
+        const bTxt = Object.entries(l.boys || {})
+          .filter(([, v]) => ((v.r1 || 0) + (v.r2 || 0)) > 0)
+          .map(([n, v]) => dual ? `${n}(${v.r1 || 0}/${v.r2 || 0})` : `${n}(${v.r1 || 0})`)
+          .join(", ") || "-";
+        lBody.innerHTML += `
+          <tr>
+            <td class="p-2 border">${l.date}</td>
+            <td class="p-2 border">${PRODS[l.prod] || l.prod}</td>
+            <td class="p-2 border">+${l.rec}</td>
+            <td class="p-2 border">${(l.d1 || 0) + (l.d2 || 0)}</td>
+            <td class="p-2 border">${bTxt}</td>
+          </tr>`;
+      });
+    }
+  </script>
+</body>
+</html>
