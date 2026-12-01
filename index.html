@@ -10,7 +10,7 @@
         .hidden { display: none; }
     </style>
 </head>
-<body class="p-4 max-w-3xl mx-auto">
+<body class="p-4 max-w-4xl mx-auto">
 
     <!-- ১. লগইন স্ক্রিন -->
     <div id="login-screen" class="bg-white p-6 rounded-xl shadow-md mt-10 max-w-md mx-auto">
@@ -26,7 +26,7 @@
             </div>
             <div>
                 <label class="block text-sm font-semibold text-gray-700">ইউজার আইডি (User ID)</label>
-                <input type="text" id="login-id" placeholder="যেমন: admin / mgr / gdk" class="w-full mt-1 p-2 border rounded-lg">
+                <input type="text" id="login-id" placeholder="owner / manager / godown" class="w-full mt-1 p-2 border rounded-lg">
             </div>
             <div>
                 <label class="block text-sm font-semibold text-gray-700">পিন (PIN)</label>
@@ -43,13 +43,16 @@
         </div>
     </div>
 
-    <!-- হেডার ও লগআউট বাটন -->
-    <div id="app-header" class="hidden flex justify-between items-center bg-blue-800 text-white p-4 rounded-xl shadow mb-6">
+    <!-- হেডার, তারিখ এডিটর ও লগআউট বাটন -->
+    <div id="app-header" class="hidden flex flex-wrap justify-between items-center gap-3 bg-blue-800 text-white p-4 rounded-xl shadow mb-6">
         <div>
             <h1 class="text-lg font-bold" id="panel-title">ড্যাশবোর্ড</h1>
-            <p class="text-xs text-blue-200" id="current-date"></p>
+            <div class="flex items-center gap-2 mt-1">
+                <label for="selected-date" class="text-xs text-blue-200 font-semibold">তারিখ নির্বাচন/এডিট:</label>
+                <input type="date" id="selected-date" class="text-black text-xs font-bold px-2 py-1 rounded bg-white border border-blue-300 cursor-pointer">
+            </div>
         </div>
-        <button onclick="logout()" class="bg-red-500 px-3 py-1 rounded text-sm font-semibold hover:bg-red-600">লগআউট</button>
+        <button onclick="logout()" class="bg-red-500 px-3 py-1.5 rounded text-sm font-semibold hover:bg-red-600">লগআউট</button>
     </div>
 
     <!-- ২. মালিক প্যানেল (Owner Dashboard) -->
@@ -100,13 +103,30 @@
                             <th class="p-2 border">মোট লাভ (৳)</th>
                         </tr>
                     </thead>
-                    <tbody id="owner-report-table">
-                        <!-- জাভাস্ক্রিপ্ট দিয়ে ডেটা লোড হবে -->
-                    </tbody>
+                    <tbody id="owner-report-table"></tbody>
                 </table>
             </div>
             <div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded text-sm">
                 <strong>ম্যাচিং স্ট্যাটাস:</strong> <span id="match-status-text" class="text-blue-700 font-semibold">অপেক্ষমান...</span>
+            </div>
+        </div>
+
+        <!-- ৩. তারিখ অনুযায়ী ভেরিফায়েড লগ -->
+        <div class="bg-white p-5 rounded-xl shadow">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-2 mb-4">৩. তারিখ অনুযায়ী ভেরিফায়েড এন্ট্রি লগ</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border">
+                    <thead class="bg-gray-100 text-gray-700">
+                        <tr>
+                            <th class="p-2 border">তারিখ</th>
+                            <th class="p-2 border">পণ্য</th>
+                            <th class="p-2 border">রিসিভ</th>
+                            <th class="p-2 border">মোট ডেলিভারি</th>
+                            <th class="p-2 border">ডেলিভারি বয় বিবরণ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="verified-logs-table"></tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -114,6 +134,7 @@
     <!-- ৩. ম্যানেজার প্যানেল (Manager Panel) -->
     <div id="manager-panel" class="hidden bg-white p-5 rounded-xl shadow space-y-4">
         <h3 class="text-lg font-bold text-gray-800 border-b pb-2">ম্যানেজার দৈনিক এন্ট্রি</h3>
+        <p class="text-xs text-blue-600 font-semibold">* ওপরে নির্বাচিত তারিখের জন্য হিসাব জমা হবে।</p>
         <div>
             <label class="text-sm font-bold text-gray-700">সিলিন্ডার ক্যাটাগরি</label>
             <select id="mgr-product" class="w-full p-2 border rounded mt-1">
@@ -126,7 +147,7 @@
             </select>
         </div>
         <div>
-            <label class="text-sm font-bold text-gray-700">আজকে গাড়ি থেকে রিসিভ সিলিন্ডার সংখ্যা</label>
+            <label class="text-sm font-bold text-gray-700">গাড়ি থেকে রিসিভ সিলিন্ডার সংখ্যা</label>
             <input type="number" id="mgr-received" placeholder="0" class="w-full p-2 border rounded mt-1">
         </div>
         <div>
@@ -139,6 +160,7 @@
     <!-- ৪. গোডাউন কিপার প্যানেল (Godown Keeper Panel) -->
     <div id="godown-panel" class="hidden bg-white p-5 rounded-xl shadow space-y-4">
         <h3 class="text-lg font-bold text-gray-800 border-b pb-2">গোডাউন কিপার দৈনিক এন্ট্রি</h3>
+        <p class="text-xs text-indigo-600 font-semibold">* ওপরে নির্বাচিত তারিখের জন্য হিসাব জমা হবে।</p>
         <div>
             <label class="text-sm font-bold text-gray-700">সিলিন্ডার ক্যাটাগরি</label>
             <select id="gdk-product" class="w-full p-2 border rounded mt-1">
@@ -184,12 +206,16 @@
     </div>
 
     <script>
-        // সিস্টেম ভার্সন (ভবিষ্যতে আপডেটের সময় ডেটা মাইগ্রেশনের জন্য)
-        const SCHEMA_VERSION = "1.0";
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('current-date').innerText = "তারিখ: " + today;
+        const SCHEMA_VERSION = "1.1";
+        
+        // ডিফল্টভাবে আজকের তারিখ সেট করা (ইউজার চাইলে পরিবর্তন করতে পারবে)
+        const dateInput = document.getElementById('selected-date');
+        dateInput.value = new Date().toISOString().split('T')[0];
 
-        // ইউজার ক্রেডেনশিয়াল (লাইভ অ্যাপে এটি Firebase Auth বা এনক্রিপ্টেড ডাটাবেসে থাকবে)
+        function getActiveDate() {
+            return dateInput.value || new Date().toISOString().split('T')[0];
+        }
+
         const USERS = {
             owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড (কন্ট্রোল প্যানেল)" },
             manager: { id: "manager", pin: "2222", title: "ম্যানেজার এন্ট্রি প্যানেল" },
@@ -205,7 +231,6 @@
             "10kg_ftl": "১০ কেজি FTL"
         };
 
-        // ডেটাবেস ইনিশিয়ালাইজেশন
         function getDB() {
             let db = JSON.parse(localStorage.getItem('gas_agency_db'));
             if (!db) {
@@ -228,7 +253,6 @@
             localStorage.setItem('gas_agency_db', JSON.stringify(db));
         }
 
-        // লগইন ফাংশন
         function handleLogin() {
             const role = document.getElementById('login-role').value;
             const id = document.getElementById('login-id').value.trim();
@@ -257,8 +281,8 @@
             location.reload();
         }
 
-        // ১. মালিকের সেটআপ সেভ
         function saveOwnerSetup() {
+            const activeDate = getActiveDate();
             const prod = document.getElementById('owner-product').value;
             const opening = Number(document.getElementById('owner-opening').value);
             const buyRate = Number(document.getElementById('owner-buy-rate').value);
@@ -268,29 +292,32 @@
             if (opening > 0) db.products[prod].opening = opening;
             if (buyRate > 0) db.products[prod].buyRate = buyRate;
             if (sellRate > 0) db.products[prod].sellRate = sellRate;
+            db.products[prod].lastUpdatedDate = activeDate;
 
             saveDB(db);
-            alert("মালিকের স্টক ও রেট সফলভাবে আপডেট হয়েছে!");
+            alert(`তারিখ (${activeDate}) অনুযায়ী স্টক ও রেট সফলভাবে আপডেট হয়েছে!`);
             renderOwnerDashboard();
         }
 
-        // ২. ম্যানেজারের এন্ট্রি
         function submitManagerEntry() {
+            const activeDate = getActiveDate();
             const prod = document.getElementById('mgr-product').value;
             const received = Number(document.getElementById('mgr-received').value);
             const delivered = Number(document.getElementById('mgr-delivered').value);
+            const entryKey = `${activeDate}_${prod}`;
 
             let db = getDB();
-            db.pending_mgr[prod] = { date: today, received, delivered };
+            db.pending_mgr[entryKey] = { date: activeDate, product: prod, received, delivered };
             saveDB(db);
 
-            checkAndReconcile(prod);
+            checkAndReconcile(activeDate, prod);
         }
 
-        // ৩. গোডাউন কিপারের এন্ট্রি
         function submitGodownEntry() {
+            const activeDate = getActiveDate();
             const prod = document.getElementById('gdk-product').value;
             const received = Number(document.getElementById('gdk-received').value);
+            const entryKey = `${activeDate}_${prod}`;
             
             const boys = {
                 Jurist: Number(document.getElementById('boy-jurist').value),
@@ -303,50 +330,45 @@
             const totalDelivered = Object.values(boys).reduce((a, b) => a + b, 0);
 
             let db = getDB();
-            db.pending_gdk[prod] = { date: today, received, delivered: totalDelivered, boys };
+            db.pending_gdk[entryKey] = { date: activeDate, product: prod, received, delivered: totalDelivered, boys };
             saveDB(db);
 
-            checkAndReconcile(prod);
+            checkAndReconcile(activeDate, prod);
         }
 
-        // ৪. অটো-ম্যাচিং ইঞ্জিন (ম্যানেজার ও গোডাউন কিপারের হিসাব মেলানো)
-        function checkAndReconcile(prod) {
+        function checkAndReconcile(activeDate, prod) {
             let db = getDB();
-            const mgr = db.pending_mgr[prod];
-            const gdk = db.pending_gdk[prod];
+            const entryKey = `${activeDate}_${prod}`;
+            const mgr = db.pending_mgr[entryKey];
+            const gdk = db.pending_gdk[entryKey];
 
             if (!mgr || !gdk) {
-                alert("আপনার এন্ট্রি জমা হয়েছে। অপরজনের এন্ট্রির জন্য অপেক্ষা করা হচ্ছে।");
+                alert(`তারিখ (${activeDate})-এর জন্য আপনার এন্ট্রি জমা হয়েছে। অপরজনের এন্ট্রির জন্য অপেক্ষা করা হচ্ছে।`);
                 return;
             }
 
-            if (mgr.date === today && gdk.date === today) {
-                if (mgr.received === gdk.received && mgr.delivered === gdk.delivered) {
-                    // হিসাব মিলে গেছে! মেইন স্টকে অটো সেভ হবে
-                    db.products[prod].received += mgr.received;
-                    db.products[prod].sold += mgr.delivered;
+            if (mgr.received === gdk.received && mgr.delivered === gdk.delivered) {
+                db.products[prod].received += mgr.received;
+                db.products[prod].sold += mgr.delivered;
 
-                    db.verified_logs.push({
-                        date: today,
-                        product: prod,
-                        received: mgr.received,
-                        delivered: mgr.delivered,
-                        deliveryBoys: gdk.boys
-                    });
+                db.verified_logs.unshift({
+                    date: activeDate,
+                    product: prod,
+                    received: mgr.received,
+                    delivered: mgr.delivered,
+                    deliveryBoys: gdk.boys
+                });
 
-                    // পেন্ডিং ক্লিয়ার করা
-                    delete db.pending_mgr[prod];
-                    delete db.pending_gdk[prod];
-                    saveDB(db);
+                delete db.pending_mgr[entryKey];
+                delete db.pending_gdk[entryKey];
+                saveDB(db);
 
-                    alert("✅ অভিনন্দন! ম্যানেজার এবং গোডাউন কিপারের হিসাব মিলে গেছে। মেইন ড্যাশবোর্ডে অটো সেভ হয়েছে!");
-                } else {
-                    alert(`⚠️ সতর্কতা! হিসাব মেলেনি!\nম্যানেজার: রিসিভ ${mgr.received}, ডেলিভারি ${mgr.delivered}\nগোডাউন: রিসিভ ${gdk.received}, ডেলিভারি ${gdk.delivered}\nদয়া করে সঠিক সংখ্যা পুনরায় এন্ট্রি দিন।`);
-                }
+                alert(`✅ অভিনন্দন! (${activeDate}) তারিখের ম্যানেজার এবং গোডাউন কিপারের হিসাব মিলে গেছে। মেইন ড্যাশবোর্ডে অটো সেভ হয়েছে!`);
+            } else {
+                alert(`⚠️ সতর্কতা! (${activeDate}) তারিখের হিসাব মেলেনি!\nম্যানেজার: রিসিভ ${mgr.received}, ডেলিভারি ${mgr.delivered}\nগোডাউন: রিসিভ ${gdk.received}, ডেলিভারি ${gdk.delivered}\nদয়া করে সঠিক সংখ্যা পুনরায় এন্ট্রি দিন।`);
             }
         }
 
-        // ৫. মালিকের ড্যাশবোর্ড রেন্ডার
         function renderOwnerDashboard() {
             let db = getDB();
             const tbody = document.getElementById('owner-report-table');
@@ -373,7 +395,31 @@
             const pendingCount = Object.keys(db.pending_mgr).length + Object.keys(db.pending_gdk).length;
             document.getElementById('match-status-text').innerText = pendingCount === 0 
                 ? "সব হিসাব ভেরিফায়েড ও আপডেটেড আছে।" 
-                : `${pendingCount}টি পণ্যের হিসাব ম্যাচিংয়ের অপেক্ষায় আছে।`;
+                : `${pendingCount}টি এন্ট্রি ম্যাচিংয়ের অপেক্ষায় আছে।`;
+
+            // ভেরিফায়েড লগ রেন্ডার
+            const logBody = document.getElementById('verified-logs-table');
+            logBody.innerHTML = "";
+            if (db.verified_logs.length === 0) {
+                logBody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-gray-500">এখনো কোনো ভেরিফায়েড এন্ট্রি নেই।</td></tr>`;
+            } else {
+                db.verified_logs.forEach(log => {
+                    const boysText = Object.entries(log.deliveryBoys)
+                        .filter(([_, count]) => count > 0)
+                        .map(([name, count]) => `${name}: ${count}`)
+                        .join(', ') || 'কোনো ডেলিভারি নেই';
+
+                    logBody.innerHTML += `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="p-2 border font-semibold">${log.date}</td>
+                            <td class="p-2 border">${PRODUCT_NAMES[log.product]}</td>
+                            <td class="p-2 border text-blue-600">+${log.received}</td>
+                            <td class="p-2 border text-red-600">${log.delivered}</td>
+                            <td class="p-2 border text-gray-700">${boysText}</td>
+                        </tr>
+                    `;
+                });
+            }
         }
     </script>
 </body>
