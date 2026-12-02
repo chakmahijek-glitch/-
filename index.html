@@ -205,5 +205,260 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50 p-3 rounded border border-blue-100">
         <div>
           <p class="text-xs text-gray-600">নির্বাচিত সময়ের রিসিভ</p>
-          <p id="sumRec" class="text-base font
-            
+          <p id="sumRec" class="text-base font-bold text-blue-700">+0</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-600">নির্বাচিত সময়ের ডেলিভারি</p>
+          <p id="sumDel" class="text-base font-bold text-red-600">0</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-600">নির্বাচিত সময়ের লাভ</p>
+          <p id="sumProfit" class="text-base font-bold text-green-700">৳ 0</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-gray-700 mb-2">নির্বাচিত সময়ের সিলিন্ডারভিত্তিক হিসাব:</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border text-left">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="p-2 border">পণ্য</th>
+                <th class="p-2 border">রিসিভ</th>
+                <th class="p-2 border">বিক্রি</th>
+                <th class="p-2 border">লাভ (৳)</th>
+              </tr>
+            </thead>
+            <tbody id="periodProdBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold text-gray-700 mb-2">ভেরিফায়েড এন্ট্রি লগ:</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border text-left">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="p-2 border">তারিখ</th>
+                <th class="p-2 border">পণ্য</th>
+                <th class="p-2 border">রিসিভ</th>
+                <th class="p-2 border">ডেলিভারি</th>
+                <th class="p-2 border">ডেলিভারি বয়</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ম্যানেজার প্যানেল -->
+  <div id="managerPanel" class="hidden space-y-6">
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-lg border-b pb-2">ম্যানেজার দৈনিক এন্ট্রি</h3>
+      <div>
+        <label class="text-sm font-bold">সিলিন্ডার</label>
+        <select id="mProd" class="w-full border p-2 rounded mt-1">
+          <option value="14.2kg">১৪.২ কেজি</option>
+          <option value="19kg">১৯ কেজি</option>
+          <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+          <option value="5kg_ftl">৫ কেজি FTL</option>
+          <option value="10kg_comp">১০ কেজি Composite</option>
+          <option value="10kg_ftl">১০ কেজি FTL</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-sm font-bold">রিসিভ সিলিন্ডার</label>
+        <input id="mRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label id="mDel1Lbl" class="text-sm font-bold">মোট ডেলিভারি</label>
+          <input id="mDel1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+        </div>
+        <div id="mDel2Wrap" class="hidden">
+          <label class="text-sm font-bold text-blue-700">ডেলিভারি (রেট ২)</label>
+          <input id="mDel2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
+        </div>
+      </div>
+      <button id="saveMgrBtn" type="button" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700">
+        ম্যানেজার হিসাব জমা দিন
+      </button>
+    </div>
+
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক ও হিসাব মিল যাচাই</h3>
+      <div id="mgrDiffBox" class="space-y-2 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">সিলিন্ডার</th>
+              <th class="p-2 border">বর্তমান স্টক</th>
+            </tr>
+          </thead>
+          <tbody id="mgrStockBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- গোডাউন কিপার প্যানেল -->
+  <div id="godownPanel" class="hidden space-y-6">
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-lg border-b pb-2">গোডাউন কিপার দৈনিক এন্ট্রি</h3>
+      <div>
+        <label class="text-sm font-bold">সিলিন্ডার</label>
+        <select id="gProd" class="w-full border p-2 rounded mt-1">
+          <option value="14.2kg">১৪.২ কেজি</option>
+          <option value="19kg">১৯ কেজি</option>
+          <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
+          <option value="5kg_ftl">৫ কেজি FTL</option>
+          <option value="10kg_comp">১০ কেজি Composite</option>
+          <option value="10kg_ftl">১০ কেজি FTL</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-sm font-bold">গোডাউনে রিসিভ সিলিন্ডার</label>
+        <input id="gRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+      </div>
+      <div class="bg-gray-50 p-3 rounded border space-y-2">
+        <p class="text-sm font-bold">ডেলিভারি বয় অনুযায়ী ডেলিভারি:</p>
+        <div id="boysBox" class="space-y-2"></div>
+      </div>
+      <button id="saveGdkBtn" type="button" class="w-full bg-indigo-600 text-white py-2 rounded font-bold hover:bg-indigo-700">
+        গোডাউন হিসাব জমা দিন
+      </button>
+    </div>
+
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক ও হিসাব মিল যাচাই</h3>
+      <div id="gdkDiffBox" class="space-y-2 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">সিলিন্ডার</th>
+              <th class="p-2 border">বর্তমান স্টক</th>
+            </tr>
+          </thead>
+          <tbody id="gdkStockBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDHqb0WbVX3MXwyPKr64IO4fZTrJbPWE6I",
+      authDomain: "gas-agency-hisab.firebaseapp.com",
+      projectId: "gas-agency-hisab",
+      storageBucket: "gas-agency-hisab.firebasestorage.app",
+      messagingSenderId: "790588236332",
+      appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
+    };
+
+    const VERSION = "4.0";
+    const STORAGE_KEY = "gas_db_v3";
+    const DUAL_RATE_PRODS = ["14.2kg"];
+    let activePeriod = "all";
+    let loggedInRole = null;
+    let dbRef = null;
+    let cloudDocRef = null;
+    let cachedDB = null;
+
+    const DEFAULT_USERS = {
+      owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
+      manager: { id: "manager", pin: "2222", title: "ম্যানেজার প্যানেল" },
+      godown: { id: "godown", pin: "3333", title: "গোডাউন কিপার প্যানেল" }
+    };
+    const PRODS = {
+      "14.2kg": "১৪.২ কেজি",
+      "19kg": "১৯ কেজি",
+      "5kg_dom": "৫ কেজি ডোমেস্টিক",
+      "5kg_ftl": "৫ কেজি FTL",
+      "10kg_comp": "১০ কেজি Composite",
+      "10kg_ftl": "১০ কেজি FTL"
+    };
+    const BOYS = ["Jurist", "Biswajit", "Ajit", "Prem", "Babul"];
+
+    const dateEl = document.getElementById("entryDate");
+    dateEl.value = new Date().toISOString().slice(0, 10);
+
+    function hasDualRate(prodKey) {
+      return DUAL_RATE_PRODS.includes(prodKey);
+    }
+
+    function createEmptyStructure() {
+      const db = {
+        version: VERSION,
+        users: {
+          owner: { ...DEFAULT_USERS.owner },
+          manager: { ...DEFAULT_USERS.manager },
+          godown: { ...DEFAULT_USERS.godown }
+        },
+        products: {},
+        pendingM: {},
+        pendingG: {},
+        lockedEntries: {},
+        logs: []
+      };
+      Object.keys(PRODS).forEach(k => {
+        db.products[k] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
+      });
+      return db;
+    }
+
+    function migrateFromLegacy(oldData) {
+      const fresh = createEmptyStructure();
+      if (!oldData || typeof oldData !== "object") return fresh;
+
+      if (oldData.users && typeof oldData.users === "object") {
+        ["owner", "manager", "godown"].forEach(r => {
+          if (oldData.users[r]) {
+            fresh.users[r] = {
+              id: String(oldData.users[r].id || DEFAULT_USERS[r].id).trim().toLowerCase(),
+              pin: String(oldData.users[r].pin || DEFAULT_USERS[r].pin).trim(),
+              title: DEFAULT_USERS[r].title
+            };
+          }
+        });
+      }
+
+      if (oldData.products && typeof oldData.products === "object") {
+        Object.keys(PRODS).forEach(k => {
+          const op = oldData.products[k];
+          if (op) {
+            const oldSold = Number(op.sold) || 0;
+            fresh.products[k] = {
+              opening: Number(op.opening) || 0,
+              received: Number(op.received) || 0,
+              sold1: op.sold1 !== undefined ? (Number(op.sold1) || 0) : oldSold,
+              sold2: Number(op.sold2) || 0,
+              buy: Number(op.buy ?? op.buyRate) || 0,
+              sell1: Number(op.sell1 ?? op.sellRate1 ?? op.sellRate) || 0,
+              sell2: Number(op.sell2 ?? op.sellRate2) || 0
+            };
+          }
+        });
+      }
+
+      if (oldData.pendingM && typeof oldData.pendingM === "object") {
+        fresh.pendingM = oldData.pendingM;
+      } else if (oldData.pending_mgr && typeof oldData.pending_mgr === "object") {
+        Object.entries(oldData.pending_mgr).forEach(([k, v]) => {
+          fresh.pendingM[k] = {
+            rec: Number(v.rec ?? v.received) || 0,
+            d1: Number(v.d1 ?? v.del1 ?? v.delivered) || 0,
+            d2: Number(v.d2 ?? v.del2) || 0
+          };
+        });
+      }
+
+      if (oldData.pendingG && typeof oldData.pendingG === "object") {
+        fresh.pendingG = oldData.pendingG
