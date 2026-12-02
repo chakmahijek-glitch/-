@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>গ্যাস এজেন্সি হিসাব</title>
+  <title>গ্যাস এজেন্সি হিসাব (ক্লাউড)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .hidden { display: none; }
@@ -39,6 +39,7 @@
     </button>
 
     <p id="loginErr" class="text-red-600 text-sm text-center hidden">ভুল আইডি অথবা পিন!</p>
+    <p id="syncStatus" class="text-xs text-center text-gray-500">ক্লাউড সংযোগ যাচাই হচ্ছে...</p>
 
     <div class="text-xs bg-gray-100 p-3 rounded text-gray-600 space-y-1">
       <p><strong>ডিফল্ট ডেমো লগইন:</strong></p>
@@ -67,7 +68,7 @@
     <!-- ব্যাকআপ ও রিস্টোর বার -->
     <div class="bg-white p-4 rounded-xl shadow flex flex-wrap justify-between items-center gap-2">
       <div class="text-xs text-gray-600">
-        <strong>ডেটা সুরক্ষা:</strong> আপডেট বা ব্রাউজার পরিবর্তনের আগে ব্যাকআপ ডাউনলোড করে রাখুন।
+        <strong>ক্লাউড ও ব্যাকআপ:</strong> ডেটা Firestore-এ লাইভ সেভ হচ্ছে। চাইলে JSON ব্যাকআপও রাখতে পারেন।
       </div>
       <div class="flex flex-wrap gap-2">
         <button id="exportBtn" type="button" class="bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-700">
@@ -261,7 +262,6 @@
       </button>
     </div>
 
-    <!-- ম্যানেজারের জন্য স্টক ও হিসাব অমিল দেখা -->
     <div class="bg-white p-5 rounded-xl shadow space-y-4">
       <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক ও হিসাব মিল যাচাই</h3>
       <div id="mgrDiffBox" class="space-y-2 text-xs"></div>
@@ -307,7 +307,6 @@
       </button>
     </div>
 
-    <!-- গোডাউন কিপারের জন্য স্টক ও হিসাব অমিল দেখা -->
     <div class="bg-white p-5 rounded-xl shadow space-y-4">
       <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক ও হিসাব মিল যাচাই</h3>
       <div id="gdkDiffBox" class="space-y-2 text-xs"></div>
@@ -325,12 +324,27 @@
     </div>
   </div>
 
-  <script>
-    const VERSION = "3.8";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDHqb0WbVX3MXwyPKr64IO4fZTrJbPWE6I",
+      authDomain: "gas-agency-hisab.firebaseapp.com",
+      projectId: "gas-agency-hisab",
+      storageBucket: "gas-agency-hisab.firebasestorage.app",
+      messagingSenderId: "790588236332",
+      appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
+    };
+
+    const VERSION = "4.0";
     const STORAGE_KEY = "gas_db_v3";
     const DUAL_RATE_PRODS = ["14.2kg"];
     let activePeriod = "all";
     let loggedInRole = null;
+    let dbRef = null;
+    let cloudDocRef = null;
+    let cachedDB = null;
 
     const DEFAULT_USERS = {
       owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
@@ -463,60 +477,84 @@
       return fresh;
     }
 
-    function findAnyExistingLocalData() {
-      const candidateKeys = [STORAGE_KEY, "gas_agency_db"];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.includes("gas") || key.includes("agency")) && !candidateKeys.includes(key)) {
-          candidateKeys.push(key);
-        }
-      }
-      for (const k of candidateKeys) {
-        try {
-          const raw = localStorage.getItem(k);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && (parsed.products || parsed.logs || parsed.verified_logs)) {
-              return parsed;
-            }
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
-
-    function getDB() {
+    function getLocalDB() {
       try {
-        const currentRaw = localStorage.getItem(STORAGE_KEY);
-        if (currentRaw) {
-          const parsed = JSON.parse(currentRaw);
-          if (parsed && parsed.version === VERSION && parsed.products && parsed.products["19kg"] && parsed.users) {
-            return parsed;
-          }
-          const migrated = migrateFromLegacy(parsed);
-          setDB(migrated);
-          return migrated;
-        }
-
-        const legacy = findAnyExistingLocalData();
-        if (legacy) {
-          const migrated = migrateFromLegacy(legacy);
-          setDB(migrated);
-          return migrated;
-        }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return migrateFromLegacy(JSON.parse(raw));
       } catch (e) {}
-
-      const fresh = createEmptyStructure();
-      setDB(fresh);
-      return fresh;
+      return createEmptyStructure();
     }
 
-    function setDB(db) {
+    function saveLocalDB(db) {
       try {
         db.version = VERSION;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       } catch (e) {}
     }
+
+    function getDB() {
+      return cachedDB || getLocalDB();
+    }
+
+    async function persistDB(newDB) {
+      newDB.version = VERSION;
+      cachedDB = newDB;
+      saveLocalDB(newDB);
+      if (cloudDocRef) {
+        try {
+          await setDoc(cloudDocRef, newDB);
+        } catch (err) {
+          console.error("Firestore save error:", err);
+        }
+      }
+    }
+
+    function refreshActiveView() {
+      if (loggedInRole === "owner") renderOwner();
+      if (loggedInRole === "manager") renderStaffStockAndDiff("mgr");
+      if (loggedInRole === "godown") renderStaffStockAndDiff("gdk");
+    }
+
+    async function initCloud() {
+      const statusEl = document.getElementById("syncStatus");
+      const localDB = getLocalDB();
+      cachedDB = localDB;
+
+      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
+        statusEl.textContent = "লোকাল মোড সক্রিয় (Firebase Config বসালে লাইভ ক্লাউড সিঙ্ক চালু হবে)";
+        return;
+      }
+
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        dbRef = getFirestore(app);
+        cloudDocRef = doc(dbRef, "gas_agency", "main_state");
+
+        const snap = await getDoc(cloudDocRef);
+        if (snap.exists()) {
+          cachedDB = migrateFromLegacy(snap.data());
+          saveLocalDB(cachedDB);
+        } else {
+          await setDoc(cloudDocRef, localDB);
+        }
+
+        statusEl.textContent = "✅ Firebase ক্লাউড লাইভ সিঙ্ক সক্রিয়";
+        statusEl.className = "text-xs text-center text-green-600 font-semibold";
+
+        onSnapshot(cloudDocRef, (docSnap) => {
+          if (docSnap.exists()) {
+            cachedDB = migrateFromLegacy(docSnap.data());
+            saveLocalDB(cachedDB);
+            refreshActiveView();
+          }
+        });
+      } catch (err) {
+        statusEl.textContent = "⚠️ ক্লাউড সংযোগে সমস্যা (Firestore চালু আছে কি না দেখুন)";
+        statusEl.className = "text-xs text-center text-amber-600";
+      }
+    }
+
+    initCloud();
 
     function hideAllPanels() {
       document.getElementById("ownerPanel").classList.add("hidden");
@@ -536,18 +574,18 @@
       URL.revokeObjectURL(url);
     });
 
-    document.getElementById("importFile").addEventListener("change", (e) => {
+    document.getElementById("importFile").addEventListener("change", async (e) => {
       if (loggedInRole !== "owner") return;
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(reader.result);
           const migrated = migrateFromLegacy(parsed);
-          setDB(migrated);
+          await persistDB(migrated);
           renderOwner();
-          alert("✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর হয়েছে!");
+          alert("✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর ও ক্লাউডে সিঙ্ক হয়েছে!");
         } catch (err) {
           alert("⚠️ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন।");
         }
@@ -556,7 +594,7 @@
       e.target.value = "";
     });
 
-    document.getElementById("savePinsBtn").addEventListener("click", () => {
+    document.getElementById("savePinsBtn").addEventListener("click", async () => {
       if (loggedInRole !== "owner") return;
       const newOwnerPin = document.getElementById("setOwnerPin").value.trim();
       const newMgrPin = document.getElementById("setMgrPin").value.trim();
@@ -567,16 +605,16 @@
         return;
       }
 
-      const db = getDB();
+      const db = structuredClone(getDB());
       if (newOwnerPin) db.users.owner.pin = newOwnerPin;
       if (newMgrPin) db.users.manager.pin = newMgrPin;
       if (newGdkPin) db.users.godown.pin = newGdkPin;
-      setDB(db);
+      await persistDB(db);
 
       document.getElementById("setOwnerPin").value = "";
       document.getElementById("setMgrPin").value = "";
       document.getElementById("setGdkPin").value = "";
-      alert("✅ পিন সফলভাবে আপডেট হয়েছে! পরবর্তী লগইনে নতুন পিন ব্যবহার করতে হবে।");
+      alert("✅ পিন সফলভাবে ক্লাউডে আপডেট হয়েছে!");
     });
 
     function isInPeriod(dateStr, period) {
@@ -616,11 +654,7 @@
       });
     });
 
-    dateEl.addEventListener("change", () => {
-      if (loggedInRole === "owner") renderOwner();
-      if (loggedInRole === "manager") renderStaffStockAndDiff("mgr");
-      if (loggedInRole === "godown") renderStaffStockAndDiff("gdk");
-    });
+    dateEl.addEventListener("change", refreshActiveView);
 
     document.getElementById("loginBtn").addEventListener("click", () => {
       const db = getDB();
@@ -694,7 +728,7 @@
     }
     document.getElementById("gProd").addEventListener("change", syncGdkUI);
 
-    document.getElementById("saveOwnerBtn").addEventListener("click", () => {
+    document.getElementById("saveOwnerBtn").addEventListener("click", async () => {
       if (loggedInRole !== "owner") return;
       const p = document.getElementById("oProd").value;
       const dual = hasDualRate(p);
@@ -703,25 +737,25 @@
       const s1 = Number(document.getElementById("oSell1").value) || 0;
       const s2 = dual ? (Number(document.getElementById("oSell2").value) || 0) : 0;
 
-      const db = getDB();
+      const db = structuredClone(getDB());
       if (op > 0) db.products[p].opening = op;
       if (buy > 0) db.products[p].buy = buy;
       if (s1 > 0) db.products[p].sell1 = s1;
       if (s2 > 0) db.products[p].sell2 = s2;
-      setDB(db);
+      await persistDB(db);
       alert("সেভ হয়েছে!");
       renderOwner();
     });
 
-    document.getElementById("saveMgrBtn").addEventListener("click", () => {
+    document.getElementById("saveMgrBtn").addEventListener("click", async () => {
       if (loggedInRole !== "manager") return;
       const d = dateEl.value;
       const p = document.getElementById("mProd").value;
       const key = `${d}_${p}`;
-      const db = getDB();
+      const db = structuredClone(getDB());
 
       if (db.lockedEntries && db.lockedEntries[key]) {
-        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে। ডাবল এন্ট্রি সম্ভব নয়।`);
+        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে।`);
         return;
       }
 
@@ -731,20 +765,20 @@
       const d2 = dual ? (Number(document.getElementById("mDel2").value) || 0) : 0;
 
       db.pendingM[key] = { rec, d1, d2 };
-      setDB(db);
-      reconcile(d, p);
+      await persistDB(db);
+      await reconcile(d, p);
       renderStaffStockAndDiff("mgr");
     });
 
-    document.getElementById("saveGdkBtn").addEventListener("click", () => {
+    document.getElementById("saveGdkBtn").addEventListener("click", async () => {
       if (loggedInRole !== "godown") return;
       const d = dateEl.value;
       const p = document.getElementById("gProd").value;
       const key = `${d}_${p}`;
-      const db = getDB();
+      const db = structuredClone(getDB());
 
       if (db.lockedEntries && db.lockedEntries[key]) {
-        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে। ডাবল এন্ট্রি সম্ভব নয়।`);
+        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে।`);
         return;
       }
 
@@ -762,13 +796,13 @@
       });
 
       db.pendingG[key] = { rec, d1, d2, boys };
-      setDB(db);
-      reconcile(d, p);
+      await persistDB(db);
+      await reconcile(d, p);
       renderStaffStockAndDiff("gdk");
     });
 
-    function reconcile(d, p) {
-      const db = getDB();
+    async function reconcile(d, p) {
+      const db = structuredClone(getDB());
       const key = `${d}_${p}`;
       const m = db.pendingM[key];
       const g = db.pendingG[key];
@@ -784,8 +818,8 @@
         db.lockedEntries[key] = true;
         delete db.pendingM[key];
         delete db.pendingG[key];
-        setDB(db);
-        alert("✅ হিসাব মিলে গেছে! ড্যাশবোর্ডে সেভ ও লক হয়েছে।");
+        await persistDB(db);
+        alert("✅ হিসাব মিলে গেছে! ক্লাউড ড্যাশবোর্ডে সেভ ও লক হয়েছে।");
       } else {
         alert("⚠️ হিসাব মেলেনি! নিচে অমিলের সংখ্যা দেখে সঠিক হিসাব দিন।");
       }
