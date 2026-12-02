@@ -39,7 +39,7 @@
     </button>
 
     <p id="loginErr" class="text-red-600 text-sm text-center hidden">ভুল আইডি অথবা পিন!</p>
-    <p id="syncStatus" class="text-xs text-center text-gray-500">ক্লাউড সংযোগ যাচাই হচ্ছে...</p>
+    <p id="syncStatus" class="text-xs text-center text-green-600 font-semibold">✅ Firebase ক্লাউড লাইভ সিঙ্ক সক্রিয়</p>
 
     <div class="text-center">
       <button id="forgotPinBtn" type="button" class="text-xs text-blue-600 underline font-semibold">
@@ -107,7 +107,7 @@
       </div>
     </div>
 
-    <!-- পিন সেটিংস (শুধু মালিকের জন্য) -->
+    <!-- পিন সেটিংস -->
     <div class="bg-white p-5 rounded-xl shadow space-y-4 border-l-4 border-purple-600">
       <h3 class="font-bold text-lg text-purple-800 border-b pb-2">০. পিন সেটিংস (মালিক, ম্যানেজার ও গোডাউন কিপার)</h3>
       <p class="text-xs text-gray-500">যে পিন পরিবর্তন করতে চান তার নতুন পিন লিখুন (খালি রাখলে আগের পিনই বহাল থাকবে)।</p>
@@ -135,15 +135,8 @@
       <h3 class="font-bold text-lg border-b pb-2">১. ওপেনিং স্টক ও মাসিক রেট</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="text-xs font-bold">সিলিন্ডার</label>
-          <select id="oProd" class="w-full border p-2 rounded mt-1">
-            <option value="14.2kg">১৪.২ কেজি (একক স্টক, ২ বিক্রয় রেট)</option>
-            <option value="19kg">১৯ কেজি</option>
-            <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
-            <option value="5kg_ftl">৫ কেজি FTL</option>
-            <option value="10kg_comp">১০ কেজি Composite</option>
-            <option value="10kg_ftl">১০ কেজি FTL</option>
-          </select>
+          <label class="text-xs font-bold">সিলিন্ডার / প্রোডাক্ট</label>
+          <select id="oProd" class="w-full border p-2 rounded mt-1"></select>
         </div>
         <div>
           <label class="text-xs font-bold">ওপেনিং স্টক</label>
@@ -218,7 +211,7 @@
       </div>
 
       <div>
-        <p class="text-xs font-bold text-gray-700 mb-2">নির্বাচিত সময়ের সিলিন্ডারভিত্তিক হিসাব:</p>
+        <p class="text-xs font-bold text-gray-700 mb-2">নির্বাচিত সময়ের পণ্যভিত্তিক হিসাব:</p>
         <div class="overflow-x-auto">
           <table class="w-full text-xs border text-left">
             <thead class="bg-gray-100">
@@ -259,18 +252,11 @@
     <div class="bg-white p-5 rounded-xl shadow space-y-4">
       <h3 class="font-bold text-lg border-b pb-2">ম্যানেজার দৈনিক এন্ট্রি</h3>
       <div>
-        <label class="text-sm font-bold">সিলিন্ডার</label>
-        <select id="mProd" class="w-full border p-2 rounded mt-1">
-          <option value="14.2kg">১৪.২ কেজি</option>
-          <option value="19kg">১৯ কেজি</option>
-          <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
-          <option value="5kg_ftl">৫ কেজি FTL</option>
-          <option value="10kg_comp">১০ কেজি Composite</option>
-          <option value="10kg_ftl">১০ কেজি FTL</option>
-        </select>
+        <label class="text-sm font-bold">সিলিন্ডার / প্রোডাক্ট</label>
+        <select id="mProd" class="w-full border p-2 rounded mt-1"></select>
       </div>
       <div>
-        <label class="text-sm font-bold">রিসিভ সিলিন্ডার</label>
+        <label class="text-sm font-bold">রিসিভ সংখ্যা</label>
         <input id="mRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -295,7 +281,7 @@
         <table class="w-full text-xs border text-left">
           <thead class="bg-gray-100">
             <tr>
-              <th class="p-2 border">সিলিন্ডার</th>
+              <th class="p-2 border">পণ্য</th>
               <th class="p-2 border">বর্তমান স্টক</th>
             </tr>
           </thead>
@@ -310,18 +296,11 @@
     <div class="bg-white p-5 rounded-xl shadow space-y-4">
       <h3 class="font-bold text-lg border-b pb-2">গোডাউন কিপার দৈনিক এন্ট্রি</h3>
       <div>
-        <label class="text-sm font-bold">সিলিন্ডার</label>
-        <select id="gProd" class="w-full border p-2 rounded mt-1">
-          <option value="14.2kg">১৪.২ কেজি</option>
-          <option value="19kg">১৯ কেজি</option>
-          <option value="5kg_dom">৫ কেজি ডোমেস্টিক</option>
-          <option value="5kg_ftl">৫ কেজি FTL</option>
-          <option value="10kg_comp">১০ কেজি Composite</option>
-          <option value="10kg_ftl">১০ কেজি FTL</option>
-        </select>
+        <label class="text-sm font-bold">সিলিন্ডার / প্রোডাক্ট</label>
+        <select id="gProd" class="w-full border p-2 rounded mt-1"></select>
       </div>
       <div>
-        <label class="text-sm font-bold">গোডাউনে রিসিভ সিলিন্ডার</label>
+        <label class="text-sm font-bold">গোডাউনে রিসিভ সংখ্যা</label>
         <input id="gRec" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
       </div>
       <div class="bg-gray-50 p-3 rounded border space-y-2">
@@ -340,7 +319,7 @@
         <table class="w-full text-xs border text-left">
           <thead class="bg-gray-100">
             <tr>
-              <th class="p-2 border">সিলিন্ডার</th>
+              <th class="p-2 border">পণ্য</th>
               <th class="p-2 border">বর্তমান স্টক</th>
             </tr>
           </thead>
@@ -349,6 +328,30 @@
       </div>
     </div>
   </div>
+
+  <!-- Forgot PIN / Reset PIN বাটন টগল স্ক্রিপ্ট -->
+  <script>
+    (function () {
+      const forgotBtn = document.getElementById("forgotPinBtn");
+      const resetBox = document.getElementById("resetPinBox");
+      const cancelBtn = document.getElementById("cancelResetPinBtn");
+
+      if (forgotBtn && resetBox) {
+        forgotBtn.addEventListener("click", function () {
+          resetBox.classList.toggle("hidden");
+        });
+      }
+      if (cancelBtn && resetBox) {
+        cancelBtn.addEventListener("click", function () {
+          resetBox.classList.add("hidden");
+          const op = document.getElementById("rpOwnerPin");
+          const np = document.getElementById("rpNewPin");
+          if (op) op.value = "";
+          if (np) np.value = "";
+        });
+      }
+    })();
+  </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -363,7 +366,7 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "4.0";
+    const VERSION = "4.1";
     const STORAGE_KEY = "gas_db_v3";
     const DUAL_RATE_PRODS = ["14.2kg"];
     let activePeriod = "all";
@@ -377,15 +380,48 @@
       manager: { id: "manager", pin: "2222", title: "ম্যানেজার প্যানেল" },
       godown: { id: "godown", pin: "3333", title: "গোডাউন কিপার প্যানেল" }
     };
+
     const PRODS = {
       "14.2kg": "১৪.২ কেজি",
       "19kg": "১৯ কেজি",
       "5kg_dom": "৫ কেজি ডোমেস্টিক",
       "5kg_ftl": "৫ কেজি FTL",
       "10kg_comp": "১০ কেজি Composite",
-      "10kg_ftl": "১০ কেজি FTL"
+      "10kg_ftl": "১০ কেজি FTL",
+      "stove_01": "Stove 01",
+      "stove_02": "Stove 02",
+      "stove_03": "Stove 03",
+      "hose_1_5m": "Hose 1.5 Mtr",
+      "hose_1_2m": "Hose 1.2 Mtr",
+      "comm_hose": "Commercial Hose",
+      "comm_stove": "Commercial Stove",
+      "comm_regulator": "Commercial Pressure Regulator",
+      "dom_regulator": "Domestic Pressure Regulator"
     };
+
     const BOYS = ["Jurist", "Biswajit", "Ajit", "Prem", "Babul"];
+
+    function populateProductDropdowns() {
+      const selects = ["oProd", "mProd", "gProd"];
+      selects.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prevVal = el.value;
+        el.innerHTML = "";
+        Object.entries(PRODS).forEach(([key, label]) => {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = key === "14.2kg" && id === "oProd"
+            ? `${label} (একক স্টক, ২ বিক্রয় রেট)`
+            : label;
+          el.appendChild(opt);
+        });
+        if (prevVal && PRODS[prevVal]) {
+          el.value = prevVal;
+        }
+      });
+    }
+    populateProductDropdowns();
 
     const dateEl = document.getElementById("entryDate");
     dateEl.value = new Date().toISOString().slice(0, 10);
@@ -541,7 +577,6 @@
       if (loggedInRole === "godown") renderStaffStockAndDiff("gdk");
     }
 
-    // initCloud ফাংশন
     async function initCloud() {
       const statusEl = document.getElementById("syncStatus");
       const localDB = getLocalDB();
@@ -589,19 +624,7 @@
 
     initCloud();
 
-    // Forgot PIN / Reset PIN হ্যান্ডলার
-    const resetPinBox = document.getElementById("resetPinBox");
-
-    document.getElementById("forgotPinBtn").addEventListener("click", () => {
-      resetPinBox.classList.toggle("hidden");
-    });
-
-    document.getElementById("cancelResetPinBtn").addEventListener("click", () => {
-      resetPinBox.classList.add("hidden");
-      document.getElementById("rpOwnerPin").value = "";
-      document.getElementById("rpNewPin").value = "";
-    });
-
+    // Forgot PIN / Reset PIN নিশ্চিতকরণ হ্যান্ডলার
     document.getElementById("confirmResetPinBtn").addEventListener("click", async () => {
       const ownerAuthPin = document.getElementById("rpOwnerPin").value.trim();
       const targetRole = document.getElementById("rpRole").value;
@@ -622,7 +645,7 @@
 
       document.getElementById("rpOwnerPin").value = "";
       document.getElementById("rpNewPin").value = "";
-      resetPinBox.classList.add("hidden");
+      document.getElementById("resetPinBox").classList.add("hidden");
       alert("✅ নতুন PIN সফলভাবে সেট ও ক্লাউডে সিঙ্ক হয়েছে!");
     });
 
@@ -808,6 +831,9 @@
       const s2 = dual ? (Number(document.getElementById("oSell2").value) || 0) : 0;
 
       const db = structuredClone(getDB());
+      if (!db.products[p]) {
+        db.products[p] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
+      }
       if (op > 0) db.products[p].opening = op;
       if (buy > 0) db.products[p].buy = buy;
       if (s1 > 0) db.products[p].sell1 = s1;
@@ -881,6 +907,9 @@
         return;
       }
       if (m.rec === g.rec && m.d1 === g.d1 && m.d2 === g.d2) {
+        if (!db.products[p]) {
+          db.products[p] = { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
+        }
         db.products[p].received += m.rec;
         db.products[p].sold1 += m.d1;
         db.products[p].sold2 += m.d2;
@@ -903,7 +932,7 @@
 
       stockBody.innerHTML = "";
       Object.keys(PRODS).forEach(k => {
-        const x = db.products[k];
+        const x = db.products[k] || { opening: 0, received: 0, sold1: 0, sold2: 0 };
         const stock = x.opening + x.received - (x.sold1 + x.sold2);
         stockBody.innerHTML += `
           <tr>
@@ -971,7 +1000,7 @@
       rBody.innerHTML = "";
 
       Object.keys(PRODS).forEach(k => {
-        const x = db.products[k];
+        const x = db.products[k] || { opening: 0, received: 0, sold1: 0, sold2: 0, buy: 0, sell1: 0, sell2: 0 };
         const dual = hasDualRate(k);
         const sold = x.sold1 + x.sold2;
         const stock = x.opening + x.received - sold;
