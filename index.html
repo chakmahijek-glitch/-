@@ -180,38 +180,55 @@
       </div>
     </div>
 
-    <!-- ৩. Weekly, Monthly, Yearly রিপোর্ট ও ভেরিফায়েড লগ -->
+    <!-- ৩. Daily / Weekly / Monthly / Yearly ব্যবসার হিসাব ও ভেরিফায়েড লগ -->
     <div class="bg-white p-5 rounded-xl shadow space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
         <div>
-          <h3 class="font-bold text-lg">৩. Weekly / Monthly / Yearly রিপোর্ট</h3>
-          <p id="periodLabel" class="text-xs text-gray-500">রিপোর্ট পিরিয়ড: সব হিসাব (All)</p>
+          <h3 class="font-bold text-lg">৩. Daily / Weekly / Monthly / Yearly ব্যবসার হিসাব</h3>
+          <p id="periodLabel" class="text-xs text-gray-500">রিপোর্ট পিরিয়ড: Daily (নির্বাচিত দিন)</p>
         </div>
         <div class="flex flex-wrap gap-1.5" id="reportFilterBtns">
-          <button type="button" data-period="all" class="period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">All</button>
+          <button type="button" data-period="daily" class="period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">Daily</button>
           <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Weekly</button>
           <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Monthly</button>
           <button type="button" data-period="yearly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Yearly</button>
+          <button type="button" data-period="all" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">All</button>
         </div>
       </div>
 
+      <!-- পরিমাণ ও টাকার ব্যবসার সারসংক্ষেপ -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50 p-3 rounded border border-blue-100">
         <div>
-          <p class="text-xs text-gray-600">নির্বাচিত সময়ের রিসিভ</p>
+          <p class="text-xs text-gray-600">মোট রিসিভ (সংখ্যা)</p>
           <p id="sumRec" class="text-base font-bold text-blue-700">+0</p>
         </div>
         <div>
-          <p class="text-xs text-gray-600">নির্বাচিত সময়ের ডেলিভারি</p>
+          <p class="text-xs text-gray-600">মোট ডেলিভারি / বিক্রি (সংখ্যা)</p>
           <p id="sumDel" class="text-base font-bold text-red-600">0</p>
         </div>
         <div>
-          <p class="text-xs text-gray-600">নির্বাচিত সময়ের লাভ</p>
+          <p class="text-xs text-gray-600">নির্বাচিত সময়ের মোট লাভ</p>
           <p id="sumProfit" class="text-base font-bold text-green-700">৳ 0</p>
         </div>
       </div>
 
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-emerald-50 p-3 rounded border border-emerald-200">
+        <div>
+          <p class="text-xs text-gray-700 font-semibold">কত টাকার ক্রয় হয়েছে (Purchase)</p>
+          <p id="sumBuyAmt" class="text-lg font-bold text-amber-700">৳ 0</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-700 font-semibold">কত টাকার বিক্রয় হয়েছে (Sales)</p>
+          <p id="sumSellAmt" class="text-lg font-bold text-blue-800">৳ 0</p>
+        </div>
+        <div>
+          <p class="text-xs text-gray-700 font-semibold">নেট ব্যবসা / লাভ (Profit)</p>
+          <p id="sumNetProfit" class="text-lg font-bold text-emerald-700">৳ 0</p>
+        </div>
+      </div>
+
       <div>
-        <p class="text-xs font-bold text-gray-700 mb-2">নির্বাচিত সময়ের পণ্যভিত্তিক হিসাব:</p>
+        <p class="text-xs font-bold text-gray-700 mb-2">নির্বাচিত সময়ের পণ্যভিত্তিক ক্রয়, বিক্রয় ও লাভের হিসাব:</p>
         <div class="overflow-x-auto">
           <table class="w-full text-xs border text-left">
             <thead class="bg-gray-100">
@@ -219,6 +236,8 @@
                 <th class="p-2 border">পণ্য</th>
                 <th class="p-2 border">রিসিভ</th>
                 <th class="p-2 border">বিক্রি</th>
+                <th class="p-2 border">ক্রয় (৳)</th>
+                <th class="p-2 border">বিক্রয় (৳)</th>
                 <th class="p-2 border">লাভ (৳)</th>
               </tr>
             </thead>
@@ -243,6 +262,18 @@
             <tbody id="logBody"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+
+    <!-- ৪. ভেরিফায়েড লক আনলক করুন -->
+    <div class="bg-white p-5 rounded-xl shadow space-y-3 border-l-4 border-red-600">
+      <h3 class="font-bold text-lg text-red-800 border-b pb-2">৪. ভেরিফায়েড লক আনলক করুন</h3>
+      <p class="text-xs text-gray-500">উপরের তারিখ ও নিচের প্রোডাক্ট বেছে লক খুললে আবার নতুন এন্ট্রি দেওয়া যাবে। (আগের স্টক বা লগ স্বয়ংক্রিয়ভাবে কমবে না)</p>
+      <div class="flex flex-wrap gap-3 items-center">
+        <select id="uProd" class="border p-2 rounded text-sm flex-1 min-w-[200px]"></select>
+        <button id="unlockEntryBtn" type="button" class="bg-red-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-red-700">
+          লক আনলক করুন
+        </button>
       </div>
     </div>
   </div>
@@ -366,10 +397,10 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "4.1";
+    const VERSION = "4.2";
     const STORAGE_KEY = "gas_db_v3";
     const DUAL_RATE_PRODS = ["14.2kg"];
-    let activePeriod = "all";
+    let activePeriod = "daily";
     let loggedInRole = null;
     let dbRef = null;
     let cloudDocRef = null;
@@ -402,7 +433,7 @@
     const BOYS = ["Jurist", "Biswajit", "Ajit", "Prem", "Babul"];
 
     function populateProductDropdowns() {
-      const selects = ["oProd", "mProd", "gProd"];
+      const selects = ["oProd", "mProd", "gProd", "uProd"];
       selects.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -710,10 +741,34 @@
       alert("✅ পিন সফলভাবে ক্লাউডে আপডেট হয়েছে!");
     });
 
+    document.getElementById("unlockEntryBtn").addEventListener("click", async () => {
+      if (loggedInRole !== "owner") return;
+      const d = dateEl.value;
+      const p = document.getElementById("uProd").value;
+      const key = `${d}_${p}`;
+      const db = structuredClone(getDB());
+
+      if (!db.lockedEntries || !db.lockedEntries[key]) {
+        alert(`${d} তারিখের ${PRODS[p]} কোনো লক পাওয়া যায়নি।`);
+        return;
+      }
+
+      delete db.lockedEntries[key];
+      delete db.pendingM[key];
+      delete db.pendingG[key];
+      await persistDB(db);
+      alert(`🔓 ${d} তারিখের ${PRODS[p]} আনলক হয়েছে। এখন আবার এন্ট্রি দেওয়া যাবে।`);
+    });
+
     function isInPeriod(dateStr, period) {
       if (period === "all") return true;
+      const refStr = dateEl.value || new Date().toISOString().slice(0, 10);
+      if (period === "daily") {
+        return dateStr === refStr;
+      }
+
       const d = new Date(dateStr + "T00:00:00");
-      const ref = new Date((dateEl.value || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+      const ref = new Date(refStr + "T00:00:00");
       if (isNaN(d.getTime()) || isNaN(ref.getTime())) return true;
 
       if (period === "weekly") {
@@ -730,19 +785,27 @@
     }
 
     function getPeriodTitle(period, refDateStr) {
+      if (period === "daily") return `রিপোর্ট পিরিয়ড: Daily (${refDateStr} তারিখের হিসাব)`;
       if (period === "weekly") return `রিপোর্ট পিরিয়ড: Weekly (${refDateStr} থেকে গত ৭ দিন)`;
       if (period === "monthly") return `রিপোর্ট পিরিয়ড: Monthly (${refDateStr.slice(0, 7)} মাস)`;
       if (period === "yearly") return `রিপোর্ট পিরিয়ড: Yearly (${refDateStr.slice(0, 4)} সাল)`;
       return "রিপোর্ট পিরিয়ড: সব হিসাব (All)";
     }
 
+    function setActivePeriodButtonStyle() {
+      document.querySelectorAll(".period-btn").forEach(b => {
+        const isCurrent = b.dataset.period === activePeriod;
+        b.className = isCurrent
+          ? "period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white"
+          : "period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800";
+      });
+    }
+    setActivePeriodButtonStyle();
+
     document.querySelectorAll(".period-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         activePeriod = btn.dataset.period;
-        document.querySelectorAll(".period-btn").forEach(b => {
-          b.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800";
-        });
-        btn.className = "period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white";
+        setActivePeriodButtonStyle();
         renderOwner();
       });
     });
@@ -1021,11 +1084,13 @@
       const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
       let totalRec = 0;
       let totalDel = 0;
+      let totalBuyAmt = 0;
+      let totalSellAmt = 0;
       let totalProf = 0;
 
       const prodSummary = {};
       Object.keys(PRODS).forEach(k => {
-        prodSummary[k] = { rec: 0, d1: 0, d2: 0, prof: 0 };
+        prodSummary[k] = { rec: 0, d1: 0, d2: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
       });
 
       filteredLogs.forEach(l => {
@@ -1034,24 +1099,36 @@
         const rec = l.rec || 0;
         const d1 = l.d1 || 0;
         const d2 = l.d2 || 0;
-        const rowProf = d1 * (x.sell1 - x.buy) + (dual ? d2 * (x.sell2 - x.buy) : 0);
+        const soldQty = d1 + d2;
+
+        // রিসিভকৃত পণ্যের ক্রয়মূল্য এবং বিক্রয়কৃত পণ্যের বিক্রয়মূল্য ও লাভ
+        const rowBuyAmt = rec * (x.buy || 0);
+        const rowSellAmt = d1 * (x.sell1 || 0) + (dual ? d2 * (x.sell2 || 0) : 0);
+        const rowProf = d1 * ((x.sell1 || 0) - (x.buy || 0)) + (dual ? d2 * ((x.sell2 || 0) - (x.buy || 0)) : 0);
 
         totalRec += rec;
-        totalDel += d1 + d2;
+        totalDel += soldQty;
+        totalBuyAmt += rowBuyAmt;
+        totalSellAmt += rowSellAmt;
         totalProf += rowProf;
 
         if (!prodSummary[l.prod]) {
-          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, prof: 0 };
+          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
         }
         prodSummary[l.prod].rec += rec;
         prodSummary[l.prod].d1 += d1;
         prodSummary[l.prod].d2 += d2;
+        prodSummary[l.prod].buyAmt += rowBuyAmt;
+        prodSummary[l.prod].sellAmt += rowSellAmt;
         prodSummary[l.prod].prof += rowProf;
       });
 
       document.getElementById("sumRec").textContent = `+${totalRec}`;
       document.getElementById("sumDel").textContent = `${totalDel}`;
       document.getElementById("sumProfit").textContent = `৳ ${totalProf}`;
+      document.getElementById("sumBuyAmt").textContent = `৳ ${totalBuyAmt}`;
+      document.getElementById("sumSellAmt").textContent = `৳ ${totalSellAmt}`;
+      document.getElementById("sumNetProfit").textContent = `৳ ${totalProf}`;
 
       const pBody = document.getElementById("periodProdBody");
       pBody.innerHTML = "";
@@ -1065,6 +1142,8 @@
             <td class="p-2 border font-semibold">${PRODS[k]}</td>
             <td class="p-2 border text-blue-600">+${ps.rec}</td>
             <td class="p-2 border text-red-600">${soldTxt}</td>
+            <td class="p-2 border text-amber-700 font-semibold">৳ ${ps.buyAmt}</td>
+            <td class="p-2 border text-blue-800 font-semibold">৳ ${ps.sellAmt}</td>
             <td class="p-2 border font-bold text-green-700">৳ ${ps.prof}</td>
           </tr>`;
       });
