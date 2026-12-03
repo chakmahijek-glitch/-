@@ -231,7 +231,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50 p-3 rounded border border-amber-200 text-xs">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-amber-50 p-3 rounded border border-amber-200 text-xs">
         <div>
           <p class="text-gray-600 font-semibold">New Connection (Filled Out)</p>
           <p id="sumNewConn" class="text-base font-bold text-amber-900">0</p>
@@ -244,6 +244,10 @@
           <p class="text-gray-600 font-semibold">TV Out (Empty In)</p>
           <p id="sumTvOut" class="text-base font-bold text-amber-900">0</p>
         </div>
+        <div>
+          <p class="text-gray-600 font-semibold">Plant Sent (Empty Out)</p>
+          <p id="sumPlantSent" class="text-base font-bold text-red-700">0</p>
+        </div>
       </div>
 
       <div>
@@ -255,7 +259,7 @@
                 <th class="p-2 border">পণ্য</th>
                 <th class="p-2 border">রিসিভ</th>
                 <th class="p-2 border">বিক্রি / Out</th>
-                <th class="p-2 border">New Conn / TV In / TV Out</th>
+                <th class="p-2 border">NC / TV In / TV Out / Plant</th>
                 <th class="p-2 border">খালি স্টক</th>
                 <th class="p-2 border">ক্রয় (৳)</th>
                 <th class="p-2 border">বিক্রয় (৳)</th>
@@ -277,7 +281,7 @@
                 <th class="p-2 border">পণ্য</th>
                 <th class="p-2 border">রিসিভ</th>
                 <th class="p-2 border">ডেলিভারি</th>
-                <th class="p-2 border">New Conn / TV In / TV Out</th>
+                <th class="p-2 border">NC / TV In / TV Out / Plant</th>
                 <th class="p-2 border">ডেলিভারি বয়</th>
               </tr>
             </thead>
@@ -324,7 +328,7 @@
       </div>
 
       <!-- সিলিন্ডারের জন্য অতিরিক্ত হিসাব -->
-      <div id="mCylExtraWrap" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50 p-3 rounded border border-amber-200">
+      <div id="mCylExtraWrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50 p-3 rounded border border-amber-200">
         <div>
           <label class="text-xs font-bold text-amber-900">New Connection (Filled Out)</label>
           <input id="mNewConn" type="number" placeholder="0" class="w-full border p-1.5 rounded mt-1 bg-white text-sm" />
@@ -336,6 +340,10 @@
         <div>
           <label class="text-xs font-bold text-amber-900">TV Out (Empty In)</label>
           <input id="mTvOut" type="number" placeholder="0" class="w-full border p-1.5 rounded mt-1 bg-white text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-red-800">Plant Sent (Empty Out)</label>
+          <input id="mPlantSent" type="number" placeholder="0" class="w-full border border-red-300 p-1.5 rounded mt-1 bg-white text-sm" />
         </div>
       </div>
 
@@ -379,7 +387,7 @@
         <div id="boysBox" class="space-y-2"></div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50 p-3 rounded border border-amber-200">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50 p-3 rounded border border-amber-200">
         <div>
           <label class="text-xs font-bold text-amber-900">New Connection (Filled Out)</label>
           <input id="gNewConn" type="number" placeholder="0" class="w-full border p-1.5 rounded mt-1 bg-white text-sm" />
@@ -391,6 +399,10 @@
         <div>
           <label class="text-xs font-bold text-amber-900">TV Out (Empty In)</label>
           <input id="gTvOut" type="number" placeholder="0" class="w-full border p-1.5 rounded mt-1 bg-white text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-red-800">Plant Sent (Empty Out)</label>
+          <input id="gPlantSent" type="number" placeholder="0" class="w-full border border-red-300 p-1.5 rounded mt-1 bg-white text-sm" />
         </div>
       </div>
 
@@ -454,7 +466,7 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "4.4";
+    const VERSION = "4.5";
     const STORAGE_KEY = "gas_db_v3";
     const DUAL_RATE_PRODS = ["14.2kg"];
     const CYLINDER_PRODS = ["14.2kg", "19kg", "5kg_dom", "5kg_ftl", "10kg_comp", "10kg_ftl"];
@@ -537,6 +549,7 @@
         newConn: 0,
         tvIn: 0,
         tvOut: 0,
+        plantSent: 0,
         buy: 0,
         sell1: 0,
         sell2: 0
@@ -593,6 +606,7 @@
               newConn: Number(op.newConn) || 0,
               tvIn: Number(op.tvIn) || 0,
               tvOut: Number(op.tvOut) || 0,
+              plantSent: Number(op.plantSent) || 0,
               buy: Number(op.buy ?? op.buyRate) || 0,
               sell1: Number(op.sell1 ?? op.sellRate1 ?? op.sellRate) || 0,
               sell2: Number(op.sell2 ?? op.sellRate2) || 0
@@ -635,6 +649,7 @@
           newConn: Number(l.newConn) || 0,
           tvIn: Number(l.tvIn) || 0,
           tvOut: Number(l.tvOut) || 0,
+          plantSent: Number(l.plantSent) || 0,
           boys: normalizedBoys
         };
       });
@@ -957,8 +972,6 @@
     }
     document.getElementById("gProd").addEventListener("change", syncGdkUI);
 
-    // Filled Out: ডেলিভারি (sold1 + sold2) + New Connection (newConn) + TV In (tvIn)
-    // (TV Out হলো Empty In, তাই Filled Out-এ যোগ হয় না)
     function calcFilledOut(x) {
       return (Number(x.sold1) || 0) + (Number(x.sold2) || 0) + (Number(x.newConn) || 0) + (Number(x.tvIn) || 0);
     }
@@ -967,12 +980,13 @@
       return (Number(x.opening) || 0) + (Number(x.received) || 0) - calcFilledOut(x);
     }
 
-    // Empty Stock: Opening Empty + TV Out (Empty In) + Delivery Empty Return (sold1 + sold2)
+    // Empty Stock: Opening Empty + TV Out (Empty In) + Delivery Empty Return (sold1 + sold2) - Plant Sent (Empty Out)
     // New Connection ও TV In-এ Empty যোগ বা বিয়োগ হয় না
     function calcEmptyStock(prodKey, x) {
       if (!isCylinder(prodKey)) return null;
       const delEmptyReturn = (Number(x.sold1) || 0) + (Number(x.sold2) || 0);
-      return (Number(x.emptyOpening) || 0) + (Number(x.tvOut) || 0) + delEmptyReturn;
+      const plantOut = Number(x.plantSent) || 0;
+      return (Number(x.emptyOpening) || 0) + (Number(x.tvOut) || 0) + delEmptyReturn - plantOut;
     }
 
     document.getElementById("saveOwnerBtn").addEventListener("click", async () => {
@@ -1016,6 +1030,7 @@
       const newConn = isCylinder(p) ? (Number(document.getElementById("mNewConn").value) || 0) : 0;
       const tvIn = isCylinder(p) ? (Number(document.getElementById("mTvIn").value) || 0) : 0;
       const tvOut = isCylinder(p) ? (Number(document.getElementById("mTvOut").value) || 0) : 0;
+      const plantSent = isCylinder(p) ? (Number(document.getElementById("mPlantSent").value) || 0) : 0;
 
       if (!isCylinder(p)) {
         if (!db.products[p]) db.products[p] = defaultProdObj();
@@ -1030,6 +1045,7 @@
           newConn: 0,
           tvIn: 0,
           tvOut: 0,
+          plantSent: 0,
           boys: {}
         });
         db.lockedEntries[key] = true;
@@ -1039,7 +1055,7 @@
         return;
       }
 
-      db.pendingM[key] = { rec, d1, d2, newConn, tvIn, tvOut };
+      db.pendingM[key] = { rec, d1, d2, newConn, tvIn, tvOut, plantSent };
       await persistDB(db);
       await reconcile(d, p);
       renderStaffStockAndDiff("mgr");
@@ -1073,8 +1089,9 @@
       const newConn = Number(document.getElementById("gNewConn").value) || 0;
       const tvIn = Number(document.getElementById("gTvIn").value) || 0;
       const tvOut = Number(document.getElementById("gTvOut").value) || 0;
+      const plantSent = Number(document.getElementById("gPlantSent").value) || 0;
 
-      db.pendingG[key] = { rec, d1, d2, newConn, tvIn, tvOut, boys };
+      db.pendingG[key] = { rec, d1, d2, newConn, tvIn, tvOut, plantSent, boys };
       await persistDB(db);
       await reconcile(d, p);
       renderStaffStockAndDiff("gdk");
@@ -1095,7 +1112,8 @@
         m.d2 === g.d2 &&
         (m.newConn || 0) === (g.newConn || 0) &&
         (m.tvIn || 0) === (g.tvIn || 0) &&
-        (m.tvOut || 0) === (g.tvOut || 0)
+        (m.tvOut || 0) === (g.tvOut || 0) &&
+        (m.plantSent || 0) === (g.plantSent || 0)
       ) {
         if (!db.products[p]) db.products[p] = defaultProdObj();
         db.products[p].received += m.rec;
@@ -1104,6 +1122,7 @@
         db.products[p].newConn += (m.newConn || 0);
         db.products[p].tvIn += (m.tvIn || 0);
         db.products[p].tvOut += (m.tvOut || 0);
+        db.products[p].plantSent += (m.plantSent || 0);
 
         db.logs.unshift({
           date: d,
@@ -1114,6 +1133,7 @@
           newConn: m.newConn || 0,
           tvIn: m.tvIn || 0,
           tvOut: m.tvOut || 0,
+          plantSent: m.plantSent || 0,
           boys: g.boys || {}
         });
         db.lockedEntries[key] = true;
@@ -1169,6 +1189,7 @@
         const ncDiff = (m ? (m.newConn || 0) : 0) - (g ? (g.newConn || 0) : 0);
         const tiDiff = (m ? (m.tvIn || 0) : 0) - (g ? (g.tvIn || 0) : 0);
         const toDiff = (m ? (m.tvOut || 0) : 0) - (g ? (g.tvOut || 0) : 0);
+        const psDiff = (m ? (m.plantSent || 0) : 0) - (g ? (g.plantSent || 0) : 0);
 
         if (!m || !g) {
           items.push(`<div class="p-2.5 rounded bg-yellow-50 border border-yellow-200 text-yellow-900">
@@ -1177,7 +1198,7 @@
           return;
         }
 
-        if (recDiff === 0 && d1Diff === 0 && d2Diff === 0 && ncDiff === 0 && tiDiff === 0 && toDiff === 0) {
+        if (recDiff === 0 && d1Diff === 0 && d2Diff === 0 && ncDiff === 0 && tiDiff === 0 && toDiff === 0 && psDiff === 0) {
           items.push(`<div class="p-2.5 rounded bg-green-50 border border-green-200 text-green-800">
             <strong>${PRODS[k]} (${d}):</strong> হিসাব মিলে গেছে।
           </div>`);
@@ -1189,7 +1210,7 @@
           items.push(`<div class="p-2.5 rounded bg-red-50 border border-red-200 text-red-900 space-y-1">
             <div><strong>${PRODS[k]} (${d}) — হিসাব মেলেনি:</strong></div>
             <div>রিসিভ পার্থক্য: <strong>${recDiff}</strong> | ${delMsg}</div>
-            <div>New Conn পার্থক্য: <strong>${ncDiff}</strong> | TV In পার্থক্য: <strong>${tiDiff}</strong> | TV Out পার্থক্য: <strong>${toDiff}</strong></div>
+            <div>New Conn: <strong>${ncDiff}</strong> | TV In: <strong>${tiDiff}</strong> | TV Out: <strong>${toDiff}</strong> | Plant Sent: <strong>${psDiff}</strong></div>
           </div>`);
         }
       });
@@ -1234,11 +1255,11 @@
 
       const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
       let totalRec = 0, totalDel = 0, totalBuyAmt = 0, totalSellAmt = 0, totalProf = 0;
-      let totalNewConn = 0, totalTvIn = 0, totalTvOut = 0;
+      let totalNewConn = 0, totalTvIn = 0, totalTvOut = 0, totalPlantSent = 0;
 
       const prodSummary = {};
       Object.keys(PRODS).forEach(k => {
-        prodSummary[k] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
+        prodSummary[k] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
       });
 
       filteredLogs.forEach(l => {
@@ -1250,6 +1271,7 @@
         const nc = l.newConn || 0;
         const ti = l.tvIn || 0;
         const to = l.tvOut || 0;
+        const ps = l.plantSent || 0;
         const outQty = d1 + d2 + nc + ti;
 
         const rowBuyAmt = rec * (x.buy || 0);
@@ -1268,9 +1290,10 @@
         totalNewConn += nc;
         totalTvIn += ti;
         totalTvOut += to;
+        totalPlantSent += ps;
 
         if (!prodSummary[l.prod]) {
-          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
+          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
         }
         prodSummary[l.prod].rec += rec;
         prodSummary[l.prod].d1 += d1;
@@ -1278,6 +1301,7 @@
         prodSummary[l.prod].newConn += nc;
         prodSummary[l.prod].tvIn += ti;
         prodSummary[l.prod].tvOut += to;
+        prodSummary[l.prod].plantSent += ps;
         prodSummary[l.prod].buyAmt += rowBuyAmt;
         prodSummary[l.prod].sellAmt += rowSellAmt;
         prodSummary[l.prod].prof += rowProf;
@@ -1292,6 +1316,7 @@
       document.getElementById("sumNewConn").textContent = `${totalNewConn}`;
       document.getElementById("sumTvIn").textContent = `${totalTvIn}`;
       document.getElementById("sumTvOut").textContent = `${totalTvOut}`;
+      document.getElementById("sumPlantSent").textContent = `-${totalPlantSent}`;
 
       const pBody = document.getElementById("periodProdBody");
       pBody.innerHTML = "";
@@ -1302,7 +1327,7 @@
         const soldOut = ps.d1 + ps.d2 + ps.newConn + ps.tvIn;
         const soldTxt = dual ? `${soldOut} (R1:${ps.d1}, R2:${ps.d2})` : `${soldOut}`;
         const emptyStock = calcEmptyStock(k, x);
-        const ntvTxt = isCylinder(k) ? `NC:${ps.newConn} / In:${ps.tvIn} / Out:${ps.tvOut}` : "-";
+        const ntvTxt = isCylinder(k) ? `NC:${ps.newConn} / In:${ps.tvIn} / Out:${ps.tvOut} / Pl:-${ps.plantSent}` : "-";
 
         pBody.innerHTML += `
           <tr>
@@ -1329,7 +1354,7 @@
           .map(([n, v]) => dual ? `${n}(${v.r1 || 0}/${v.r2 || 0})` : `${n}(${v.r1 || 0})`)
           .join(", ") || "-";
         const ntvTxt = isCylinder(l.prod)
-          ? `NC:${l.newConn || 0}, In:${l.tvIn || 0}, Out:${l.tvOut || 0}`
+          ? `NC:${l.newConn || 0}, In:${l.tvIn || 0}, Out:${l.tvOut || 0}, Pl:-${l.plantSent || 0}`
           : "-";
         lBody.innerHTML += `
           <tr>
