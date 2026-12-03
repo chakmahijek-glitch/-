@@ -143,7 +143,7 @@
           <input id="oOpen" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
         </div>
         <div id="oEmptyOpenWrap">
-          <label class="text-xs font-bold text-amber-800">ওপেনিং খালি সিলিন্ডার (Empty Opening)</label>
+          <label class="text-xs font-bold text-amber-800">ওপেনিং খালি সিলিন্ডার (০৪/১২/২০২৬ থেকে কার্যকর)</label>
           <input id="oEmptyOpen" type="number" placeholder="0" class="w-full border border-amber-300 p-2 rounded mt-1" />
         </div>
         <div>
@@ -166,7 +166,10 @@
 
     <!-- ২. স্টক ও লাভ-লস রিপোর্ট -->
     <div class="bg-white p-5 rounded-xl shadow">
-      <h3 class="font-bold text-lg border-b pb-2 mb-4">২. স্টক ও লাভ-লস রিপোর্ট (ভরা ও খালি সিলিন্ডারসহ)</h3>
+      <h3 class="font-bold text-lg border-b pb-2 mb-2">২. স্টক ও লাভ-লস রিপোর্ট (ভরা ও খালি সিলিন্ডারসহ)</h3>
+      <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-2 rounded mb-4">
+        নোট: খালি সিলিন্ডারের হিসাব <strong>০৪/১২/২০২৬</strong> থেকে চালু হবে; আজকের (০৩/১২/২০২৬) খালি স্টক ফাঁকা (-) রাখা হয়েছে।
+      </p>
       <div class="overflow-x-auto">
         <table class="w-full text-xs sm:text-sm border text-left">
           <thead class="bg-gray-100">
@@ -466,8 +469,9 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "4.5";
+    const VERSION = "4.6";
     const STORAGE_KEY = "gas_db_v3";
+    const EMPTY_START_DATE = "2026-12-04";
     const DUAL_RATE_PRODS = ["14.2kg"];
     const CYLINDER_PRODS = ["14.2kg", "19kg", "5kg_dom", "5kg_ftl", "10kg_comp", "10kg_ftl"];
     let activePeriod = "daily";
@@ -504,6 +508,11 @@
 
     function isCylinder(prodKey) {
       return CYLINDER_PRODS.includes(prodKey);
+    }
+
+    function isEmptyTrackingActive(dateStr) {
+      const targetDate = dateStr || dateEl.value || "";
+      return targetDate >= EMPTY_START_DATE;
     }
 
     function populateProductDropdowns() {
@@ -980,13 +989,23 @@
       return (Number(x.opening) || 0) + (Number(x.received) || 0) - calcFilledOut(x);
     }
 
-    // Empty Stock: Opening Empty + TV Out (Empty In) + Delivery Empty Return (sold1 + sold2) - Plant Sent (Empty Out)
-    // New Connection ও TV In-এ Empty যোগ বা বিয়োগ হয় না
-    function calcEmptyStock(prodKey, x) {
+    // EMPTY_START_DATE (2026-12-04) এর আগে খালি সিলিন্ডার হিসাব হবে না (blank / null দেখাবে)
+    function calcEmptyStock(prodKey, x, logs = [], refDateStr = "") {
       if (!isCylinder(prodKey)) return null;
-      const delEmptyReturn = (Number(x.sold1) || 0) + (Number(x.sold2) || 0);
-      const plantOut = Number(x.plantSent) || 0;
-      return (Number(x.emptyOpening) || 0) + (Number(x.tvOut) || 0) + delEmptyReturn - plantOut;
+      const checkDate = refDateStr || dateEl.value || new Date().toISOString().slice(0, 10);
+      if (!isEmptyTrackingActive(checkDate)) return null;
+
+      const eligibleLogs = (logs || []).filter(l => l.prod === prodKey && (l.date || "") >= EMPTY_START_DATE);
+      const logReturn = eligibleLogs.reduce((acc, l) => acc + (Number(l.d1) || 0) + (Number(l.d2) || 0), 0);
+      const logTvOut = eligibleLogs.reduce((acc, l) => acc + (Number(l.tvOut) || 0), 0);
+      const logPlantSent = eligibleLogs.reduce((acc, l) => acc + (Number(l.plantSent) || 0), 0);
+
+      const baseEmptyOpening = Number(x.emptyOpening) || 0;
+      const fallbackReturn = eligibleLogs.length === 0 ? ((Number(x.sold1) || 0) + (Number(x.sold2) || 0)) : logReturn;
+      const fallbackTvOut = eligibleLogs.length === 0 ? (Number(x.tvOut) || 0) : logTvOut;
+      const fallbackPlantSent = eligibleLogs.length === 0 ? (Number(x.plantSent) || 0) : logPlantSent;
+
+      return baseEmptyOpening + fallbackTvOut + fallbackReturn - fallbackPlantSent;
     }
 
     document.getElementById("saveOwnerBtn").addEventListener("click", async () => {
@@ -1121,8 +1140,10 @@
         db.products[p].sold2 += m.d2;
         db.products[p].newConn += (m.newConn || 0);
         db.products[p].tvIn += (m.tvIn || 0);
-        db.products[p].tvOut += (m.tvOut || 0);
-        db.products[p].plantSent += (m.plantSent || 0);
+        if (isEmptyTrackingActive(d)) {
+          db.products[p].tvOut += (m.tvOut || 0);
+          db.products[p].plantSent += (m.plantSent || 0);
+        }
 
         db.logs.unshift({
           date: d,
@@ -1132,8 +1153,8 @@
           d2: m.d2,
           newConn: m.newConn || 0,
           tvIn: m.tvIn || 0,
-          tvOut: m.tvOut || 0,
-          plantSent: m.plantSent || 0,
+          tvOut: isEmptyTrackingActive(d) ? (m.tvOut || 0) : 0,
+          plantSent: isEmptyTrackingActive(d) ? (m.plantSent || 0) : 0,
           boys: g.boys || {}
         });
         db.lockedEntries[key] = true;
@@ -1157,7 +1178,7 @@
         if (prefix === "gdk" && !isCylinder(k)) return;
         const x = db.products[k] || defaultProdObj();
         const stock = calcFilledStock(x);
-        const empVal = calcEmptyStock(k, x);
+        const empVal = calcEmptyStock(k, x, db.logs, d);
         stockBody.innerHTML += `
           <tr>
             <td class="p-2 border font-semibold">${PRODS[k]}</td>
@@ -1234,7 +1255,7 @@
         const dual = hasDualRate(k);
         const soldOut = calcFilledOut(x);
         const stock = calcFilledStock(x);
-        const emptyStock = calcEmptyStock(k, x);
+        const emptyStock = calcEmptyStock(k, x, db.logs, refDate);
         const prof = x.sold1 * ((x.sell1 || 0) - (x.buy || 0))
           + (dual ? x.sold2 * ((x.sell2 || 0) - (x.buy || 0)) : 0)
           + (x.newConn || 0) * ((x.sell1 || 0) - (x.buy || 0))
@@ -1270,8 +1291,9 @@
         const d2 = l.d2 || 0;
         const nc = l.newConn || 0;
         const ti = l.tvIn || 0;
-        const to = l.tvOut || 0;
-        const ps = l.plantSent || 0;
+        const emptyActiveForRow = isEmptyTrackingActive(l.date);
+        const to = emptyActiveForRow ? (l.tvOut || 0) : 0;
+        const ps = emptyActiveForRow ? (l.plantSent || 0) : 0;
         const outQty = d1 + d2 + nc + ti;
 
         const rowBuyAmt = rec * (x.buy || 0);
@@ -1315,8 +1337,8 @@
       document.getElementById("sumNetProfit").textContent = `৳ ${totalProf}`;
       document.getElementById("sumNewConn").textContent = `${totalNewConn}`;
       document.getElementById("sumTvIn").textContent = `${totalTvIn}`;
-      document.getElementById("sumTvOut").textContent = `${totalTvOut}`;
-      document.getElementById("sumPlantSent").textContent = `-${totalPlantSent}`;
+      document.getElementById("sumTvOut").textContent = isEmptyTrackingActive(refDate) ? `${totalTvOut}` : "-";
+      document.getElementById("sumPlantSent").textContent = isEmptyTrackingActive(refDate) ? `-${totalPlantSent}` : "-";
 
       const pBody = document.getElementById("periodProdBody");
       pBody.innerHTML = "";
@@ -1326,8 +1348,10 @@
         const dual = hasDualRate(k);
         const soldOut = ps.d1 + ps.d2 + ps.newConn + ps.tvIn;
         const soldTxt = dual ? `${soldOut} (R1:${ps.d1}, R2:${ps.d2})` : `${soldOut}`;
-        const emptyStock = calcEmptyStock(k, x);
-        const ntvTxt = isCylinder(k) ? `NC:${ps.newConn} / In:${ps.tvIn} / Out:${ps.tvOut} / Pl:-${ps.plantSent}` : "-";
+        const emptyStock = calcEmptyStock(k, x, db.logs, refDate);
+        const ntvTxt = isCylinder(k)
+          ? (isEmptyTrackingActive(refDate) ? `NC:${ps.newConn} / In:${ps.tvIn} / Out:${ps.tvOut} / Pl:-${ps.plantSent}` : `NC:${ps.newConn} / In:${ps.tvIn}`)
+          : "-";
 
         pBody.innerHTML += `
           <tr>
@@ -1354,7 +1378,7 @@
           .map(([n, v]) => dual ? `${n}(${v.r1 || 0}/${v.r2 || 0})` : `${n}(${v.r1 || 0})`)
           .join(", ") || "-";
         const ntvTxt = isCylinder(l.prod)
-          ? `NC:${l.newConn || 0}, In:${l.tvIn || 0}, Out:${l.tvOut || 0}, Pl:-${l.plantSent || 0}`
+          ? (isEmptyTrackingActive(l.date) ? `NC:${l.newConn || 0}, In:${l.tvIn || 0}, Out:${l.tvOut || 0}, Pl:-${l.plantSent || 0}` : `NC:${l.newConn || 0}, In:${l.tvIn || 0}`)
           : "-";
         lBody.innerHTML += `
           <tr>
