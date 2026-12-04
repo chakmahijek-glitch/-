@@ -407,4 +407,990 @@
           <label class="text-xs font-bold text-red-800">Plant Sent (Empty Out)</label>
           <input id="gPlantSent" type="number" placeholder="0" class="w-full border border-red-300 p-1.5 rounded mt-1 bg-white text-sm" />
         </div>
-    
+      </div>
+
+      <button id="saveGdkBtn" type="button" class="w-full bg-indigo-600 text-white py-2 rounded font-bold hover:bg-indigo-700">
+        গোডাউন হিসাব জমা দিন
+      </button>
+    </div>
+
+    <div class="bg-white p-5 rounded-xl shadow space-y-4">
+      <h3 class="font-bold text-base border-b pb-2">বর্তমান স্টক (ভরা ও খালি) ও সিলিন্ডার হিসাব মিল যাচাই</h3>
+      <div id="gdkDiffBox" class="space-y-2 text-xs"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border text-left">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="p-2 border">পণ্য</th>
+              <th class="p-2 border">বর্তমান স্টক</th>
+              <th class="p-2 border">খালি সিলিন্ডার</th>
+            </tr>
+          </thead>
+          <tbody id="gdkStockBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot PIN / Reset PIN বাটন টগল স্ক্রিপ্ট -->
+  <script>
+    (function () {
+      const forgotBtn = document.getElementById("forgotPinBtn");
+      const resetBox = document.getElementById("resetPinBox");
+      const cancelBtn = document.getElementById("cancelResetPinBtn");
+
+      if (forgotBtn && resetBox) {
+        forgotBtn.addEventListener("click", function () {
+          resetBox.classList.toggle("hidden");
+        });
+      }
+      if (cancelBtn && resetBox) {
+        cancelBtn.addEventListener("click", function () {
+          resetBox.classList.add("hidden");
+          const op = document.getElementById("rpOwnerPin");
+          const np = document.getElementById("rpNewPin");
+          if (op) op.value = "";
+          if (np) np.value = "";
+        });
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDHqb0WbVX3MXwyPKr64IO4fZTrJbPWE6I",
+      authDomain: "gas-agency-hisab.firebaseapp.com",
+      projectId: "gas-agency-hisab",
+      storageBucket: "gas-agency-hisab.firebasestorage.app",
+      messagingSenderId: "790588236332",
+      appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
+    };
+
+    const VERSION = "4.6";
+    const STORAGE_KEY = "gas_db_v3";
+    const EMPTY_START_DATE = "2026-12-04";
+    const DUAL_RATE_PRODS = ["14.2kg"];
+    const CYLINDER_PRODS = ["14.2kg", "19kg", "5kg_dom", "5kg_ftl", "10kg_comp", "10kg_ftl"];
+    let activePeriod = "daily";
+    let loggedInRole = null;
+    let dbRef = null;
+    let cloudDocRef = null;
+    let cachedDB = null;
+
+    const DEFAULT_USERS = {
+      owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
+      manager: { id: "manager", pin: "2222", title: "ম্যানেজার প্যানেল" },
+      godown: { id: "godown", pin: "3333", title: "গোডাউন কিপার প্যানেল" }
+    };
+
+    const PRODS = {
+      "14.2kg": "১৪.২ কেজি",
+      "19kg": "১৯ কেজি",
+      "5kg_dom": "৫ কেজি ডোমেস্টিক",
+      "5kg_ftl": "৫ কেজি FTL",
+      "10kg_comp": "১০ কেজি Composite",
+      "10kg_ftl": "১০ কেজি FTL",
+      "stove_01": "Stove 01",
+      "stove_02": "Stove 02",
+      "stove_03": "Stove 03",
+      "hose_1_5m": "Hose 1.5 Mtr",
+      "hose_1_2m": "Hose 1.2 Mtr",
+      "comm_hose": "Commercial Hose",
+      "comm_stove": "Commercial Stove",
+      "comm_regulator": "Commercial Pressure Regulator",
+      "dom_regulator": "Domestic Pressure Regulator"
+    };
+
+    const BOYS = ["Jurist", "Biswajit", "Ajit", "Prem", "Babul"];
+
+    function isCylinder(prodKey) {
+      return CYLINDER_PRODS.includes(prodKey);
+    }
+
+    function isEmptyTrackingActive(dateStr) {
+      const targetDate = dateStr || dateEl.value || "";
+      return targetDate >= EMPTY_START_DATE;
+    }
+
+    function populateProductDropdowns() {
+      const selects = ["oProd", "mProd", "gProd", "uProd"];
+      selects.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prevVal = el.value;
+        el.innerHTML = "";
+        const entries = id === "gProd"
+          ? Object.entries(PRODS).filter(([k]) => isCylinder(k))
+          : Object.entries(PRODS);
+
+        entries.forEach(([key, label]) => {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = key === "14.2kg" && id === "oProd"
+            ? `${label} (একক স্টক, ২ বিক্রয় রেট)`
+            : label;
+          el.appendChild(opt);
+        });
+        if (prevVal && entries.some(([k]) => k === prevVal)) {
+          el.value = prevVal;
+        }
+      });
+    }
+    populateProductDropdowns();
+
+    const dateEl = document.getElementById("entryDate");
+    dateEl.value = new Date().toISOString().slice(0, 10);
+
+    function hasDualRate(prodKey) {
+      return DUAL_RATE_PRODS.includes(prodKey);
+    }
+
+    function defaultProdObj() {
+      return {
+        opening: 0,
+        emptyOpening: 0,
+        received: 0,
+        sold1: 0,
+        sold2: 0,
+        newConn: 0,
+        tvIn: 0,
+        tvOut: 0,
+        plantSent: 0,
+        buy: 0,
+        sell1: 0,
+        sell2: 0
+      };
+    }
+
+    function createEmptyStructure() {
+      const db = {
+        version: VERSION,
+        users: {
+          owner: { ...DEFAULT_USERS.owner },
+          manager: { ...DEFAULT_USERS.manager },
+          godown: { ...DEFAULT_USERS.godown }
+        },
+        products: {},
+        pendingM: {},
+        pendingG: {},
+        lockedEntries: {},
+        logs: []
+      };
+      Object.keys(PRODS).forEach(k => {
+        db.products[k] = defaultProdObj();
+      });
+      return db;
+    }
+
+    function migrateFromLegacy(oldData) {
+      const fresh = createEmptyStructure();
+      if (!oldData || typeof oldData !== "object") return fresh;
+
+      if (oldData.users && typeof oldData.users === "object") {
+        ["owner", "manager", "godown"].forEach(r => {
+          if (oldData.users[r]) {
+            fresh.users[r] = {
+              id: String(oldData.users[r].id || DEFAULT_USERS[r].id).trim().toLowerCase(),
+              pin: String(oldData.users[r].pin || DEFAULT_USERS[r].pin).trim(),
+              title: DEFAULT_USERS[r].title
+            };
+          }
+        });
+      }
+
+      if (oldData.products && typeof oldData.products === "object") {
+        Object.keys(PRODS).forEach(k => {
+          const op = oldData.products[k];
+          if (op) {
+            const oldSold = Number(op.sold) || 0;
+            fresh.products[k] = {
+              opening: Number(op.opening) || 0,
+              emptyOpening: Number(op.emptyOpening) || 0,
+              received: Number(op.received) || 0,
+              sold1: op.sold1 !== undefined ? (Number(op.sold1) || 0) : oldSold,
+              sold2: Number(op.sold2) || 0,
+              newConn: Number(op.newConn) || 0,
+              tvIn: Number(op.tvIn) || 0,
+              tvOut: Number(op.tvOut) || 0,
+              plantSent: Number(op.plantSent) || 0,
+              buy: Number(op.buy ?? op.buyRate) || 0,
+              sell1: Number(op.sell1 ?? op.sellRate1 ?? op.sellRate) || 0,
+              sell2: Number(op.sell2 ?? op.sellRate2) || 0
+            };
+          }
+        });
+      }
+
+      if (oldData.pendingM && typeof oldData.pendingM === "object") {
+        fresh.pendingM = oldData.pendingM;
+      }
+
+      if (oldData.pendingG && typeof oldData.pendingG === "object") {
+        fresh.pendingG = oldData.pendingG;
+      }
+
+      if (oldData.lockedEntries && typeof oldData.lockedEntries === "object") {
+        fresh.lockedEntries = oldData.lockedEntries;
+      }
+
+      const rawLogs = Array.isArray(oldData.logs) ? oldData.logs : [];
+      fresh.logs = rawLogs.map(l => {
+        const normalizedBoys = {};
+        if (l.boys || l.deliveryBoys) {
+          const srcBoys = l.boys || l.deliveryBoys;
+          Object.entries(srcBoys).forEach(([bName, val]) => {
+            if (typeof val === "number") {
+              normalizedBoys[bName] = { r1: val, r2: 0 };
+            } else if (val && typeof val === "object") {
+              normalizedBoys[bName] = { r1: Number(val.r1) || 0, r2: Number(val.r2) || 0 };
+            }
+          });
+        }
+        return {
+          date: l.date || new Date().toISOString().slice(0, 10),
+          prod: l.prod || l.product || "14.2kg",
+          rec: Number(l.rec ?? l.received) || 0,
+          d1: Number(l.d1 ?? l.del1 ?? l.delivered) || 0,
+          d2: Number(l.d2 ?? l.del2) || 0,
+          newConn: Number(l.newConn) || 0,
+          tvIn: Number(l.tvIn) || 0,
+          tvOut: Number(l.tvOut) || 0,
+          plantSent: Number(l.plantSent) || 0,
+          boys: normalizedBoys
+        };
+      });
+
+      return fresh;
+    }
+
+    function getLocalDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return migrateFromLegacy(JSON.parse(raw));
+      } catch (e) {}
+      return createEmptyStructure();
+    }
+
+    function saveLocalDB(db) {
+      try {
+        db.version = VERSION;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {}
+    }
+
+    function getDB() {
+      return cachedDB || getLocalDB();
+    }
+
+    async function persistDB(newDB) {
+      newDB.version = VERSION;
+      cachedDB = newDB;
+      saveLocalDB(newDB);
+      if (cloudDocRef) {
+        try {
+          await setDoc(cloudDocRef, newDB);
+        } catch (err) {
+          console.error("Firestore save error:", err);
+        }
+      }
+    }
+
+    function refreshActiveView() {
+      if (loggedInRole === "owner") renderOwner();
+      if (loggedInRole === "manager") renderStaffStockAndDiff("mgr");
+      if (loggedInRole === "godown") renderStaffStockAndDiff("gdk");
+    }
+
+    async function initCloud() {
+      const statusEl = document.getElementById("syncStatus");
+      const localDB = getLocalDB();
+      cachedDB = localDB;
+
+      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
+        statusEl.textContent = "লোকাল মোড সক্রিয়";
+        statusEl.className = "text-xs text-center text-gray-600 font-semibold";
+        return;
+      }
+
+      statusEl.textContent = "✅ Firebase ক্লাউড লাইভ সিঙ্ক সক্রিয়";
+      statusEl.className = "text-xs text-center text-green-600 font-semibold";
+
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        dbRef = getFirestore(app);
+        cloudDocRef = doc(dbRef, "gas_agency", "main_state");
+
+        onSnapshot(
+          cloudDocRef,
+          async (docSnap) => {
+            if (docSnap.exists()) {
+              cachedDB = migrateFromLegacy(docSnap.data());
+              saveLocalDB(cachedDB);
+              refreshActiveView();
+            } else {
+              try {
+                await setDoc(cloudDocRef, localDB);
+              } catch (e) {}
+            }
+            statusEl.textContent = "✅ Firebase ক্লাউড লাইভ সিঙ্ক সক্রিয়";
+            statusEl.className = "text-xs text-center text-green-600 font-semibold";
+          },
+          () => {
+            statusEl.textContent = "⚡ লোকাল ডেটা সক্রিয় (ক্লাউড পুনরায় সংযোগের চেষ্টায়)";
+            statusEl.className = "text-xs text-center text-amber-600 font-semibold";
+          }
+        );
+      } catch (err) {
+        statusEl.textContent = "⚡ লোকাল ডেটা সক্রিয়";
+        statusEl.className = "text-xs text-center text-amber-600 font-semibold";
+      }
+    }
+
+    initCloud();
+
+    document.getElementById("confirmResetPinBtn").addEventListener("click", async () => {
+      const ownerAuthPin = document.getElementById("rpOwnerPin").value.trim();
+      const targetRole = document.getElementById("rpRole").value;
+      const newPin = document.getElementById("rpNewPin").value.trim();
+      const db = structuredClone(getDB());
+
+      if (String(db.users.owner.pin).trim() !== ownerAuthPin) {
+        alert("⚠️ সঠিক Owner PIN দিন!");
+        return;
+      }
+      if (!newPin) {
+        alert("⚠️ নতুন PIN লিখুন।");
+        return;
+      }
+
+      db.users[targetRole].pin = newPin;
+      await persistDB(db);
+
+      document.getElementById("rpOwnerPin").value = "";
+      document.getElementById("rpNewPin").value = "";
+      document.getElementById("resetPinBox").classList.add("hidden");
+      alert("✅ নতুন PIN সফলভাবে সেট ও ক্লাউডে সিঙ্ক হয়েছে!");
+    });
+
+    function hideAllPanels() {
+      document.getElementById("ownerPanel").classList.add("hidden");
+      document.getElementById("managerPanel").classList.add("hidden");
+      document.getElementById("godownPanel").classList.add("hidden");
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      if (loggedInRole !== "owner") return;
+      const db = getDB();
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gas-agency-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      if (loggedInRole !== "owner") return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const migrated = migrateFromLegacy(parsed);
+          await persistDB(migrated);
+          renderOwner();
+          alert("✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর ও ক্লাউডে সিঙ্ক হয়েছে!");
+        } catch (err) {
+          alert("⚠️ সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন।");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("savePinsBtn").addEventListener("click", async () => {
+      if (loggedInRole !== "owner") return;
+      const newOwnerPin = document.getElementById("setOwnerPin").value.trim();
+      const newMgrPin = document.getElementById("setMgrPin").value.trim();
+      const newGdkPin = document.getElementById("setGdkPin").value.trim();
+
+      if (!newOwnerPin && !newMgrPin && !newGdkPin) {
+        alert("অন্তত একটি নতুন পিন লিখুন।");
+        return;
+      }
+
+      const db = structuredClone(getDB());
+      if (newOwnerPin) db.users.owner.pin = newOwnerPin;
+      if (newMgrPin) db.users.manager.pin = newMgrPin;
+      if (newGdkPin) db.users.godown.pin = newGdkPin;
+      await persistDB(db);
+
+      document.getElementById("setOwnerPin").value = "";
+      document.getElementById("setMgrPin").value = "";
+      document.getElementById("setGdkPin").value = "";
+      alert("✅ পিন সফলভাবে ক্লাউডে আপডেট হয়েছে!");
+    });
+
+    document.getElementById("unlockEntryBtn").addEventListener("click", async () => {
+      if (loggedInRole !== "owner") return;
+      const d = dateEl.value;
+      const p = document.getElementById("uProd").value;
+      const key = `${d}_${p}`;
+      const db = structuredClone(getDB());
+
+      if (!db.lockedEntries || !db.lockedEntries[key]) {
+        alert(`${d} তারিখের ${PRODS[p]} কোনো লক পাওয়া যায়নি।`);
+        return;
+      }
+
+      delete db.lockedEntries[key];
+      delete db.pendingM[key];
+      delete db.pendingG[key];
+      await persistDB(db);
+      alert(`🔓 ${d} তারিখের ${PRODS[p]} আনলক হয়েছে। এখন আবার এন্ট্রি দেওয়া যাবে।`);
+    });
+
+    function isInPeriod(dateStr, period) {
+      if (period === "all") return true;
+      const refStr = dateEl.value || new Date().toISOString().slice(0, 10);
+      if (period === "daily") return dateStr === refStr;
+
+      const d = new Date(dateStr + "T00:00:00");
+      const ref = new Date(refStr + "T00:00:00");
+      if (isNaN(d.getTime()) || isNaN(ref.getTime())) return true;
+
+      if (period === "weekly") {
+        const diffDays = (ref - d) / (1000 * 60 * 60 * 24);
+        return diffDays >= 0 && diffDays < 7;
+      }
+      if (period === "monthly") {
+        return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+      }
+      if (period === "yearly") {
+        return d.getFullYear() === ref.getFullYear();
+      }
+      return true;
+    }
+
+    function getPeriodTitle(period, refDateStr) {
+      if (period === "daily") return `রিপোর্ট পিরিয়ড: Daily (${refDateStr} তারিখের হিসাব)`;
+      if (period === "weekly") return `রিপোর্ট পিরিয়ড: Weekly (${refDateStr} থেকে গত ৭ দিন)`;
+      if (period === "monthly") return `রিপোর্ট পিরিয়ড: Monthly (${refDateStr.slice(0, 7)} মাস)`;
+      if (period === "yearly") return `রিপোর্ট পিরিয়ড: Yearly (${refDateStr.slice(0, 4)} সাল)`;
+      return "রিপোর্ট পিরিয়ড: সব হিসাব (All)";
+    }
+
+    function setActivePeriodButtonStyle() {
+      document.querySelectorAll(".period-btn").forEach(b => {
+        const isCurrent = b.dataset.period === activePeriod;
+        b.className = isCurrent
+          ? "period-btn px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white"
+          : "period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800";
+      });
+    }
+    setActivePeriodButtonStyle();
+
+    document.querySelectorAll(".period-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activePeriod = btn.dataset.period;
+        setActivePeriodButtonStyle();
+        renderOwner();
+      });
+    });
+
+    dateEl.addEventListener("change", refreshActiveView);
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const db = getDB();
+      const role = document.getElementById("role").value;
+      const uid = document.getElementById("uid").value.trim().toLowerCase();
+      const pin = document.getElementById("pin").value.trim();
+      const err = document.getElementById("loginErr");
+      const userObj = db.users[role];
+
+      if (userObj && String(userObj.id).trim().toLowerCase() === uid && String(userObj.pin).trim() === pin) {
+        loggedInRole = role;
+        err.classList.add("hidden");
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("topBar").classList.remove("hidden");
+        document.getElementById("panelTitle").textContent = userObj.title;
+        hideAllPanels();
+
+        if (role === "owner") {
+          document.getElementById("ownerPanel").classList.remove("hidden");
+          syncOwnerUI();
+          renderOwner();
+        } else if (role === "manager") {
+          document.getElementById("managerPanel").classList.remove("hidden");
+          syncMgrUI();
+          renderStaffStockAndDiff("mgr");
+        } else if (role === "godown") {
+          document.getElementById("godownPanel").classList.remove("hidden");
+          syncGdkUI();
+          renderStaffStockAndDiff("gdk");
+        }
+      } else {
+        err.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      loggedInRole = null;
+      location.reload();
+    });
+
+    function syncOwnerUI() {
+      const prod = document.getElementById("oProd").value;
+      const dual = hasDualRate(prod);
+      document.getElementById("oSell2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("oSell1Lbl").textContent = dual ? "বিক্রয়মূল্য - রেট ১ (৳)" : "বিক্রয়মূল্য (৳)";
+      document.getElementById("oEmptyOpenWrap").classList.toggle("hidden", !isCylinder(prod));
+    }
+    document.getElementById("oProd").addEventListener("change", syncOwnerUI);
+
+    function syncMgrUI() {
+      const prod = document.getElementById("mProd").value;
+      const dual = hasDualRate(prod);
+      document.getElementById("mDel2Wrap").classList.toggle("hidden", !dual);
+      document.getElementById("mDel1Lbl").textContent = dual ? "ডেলিভারি (রেট ১)" : "মোট ডেলিভারি";
+      document.getElementById("mCylExtraWrap").classList.toggle("hidden", !isCylinder(prod));
+    }
+    document.getElementById("mProd").addEventListener("change", syncMgrUI);
+
+    function syncGdkUI() {
+      const dual = hasDualRate(document.getElementById("gProd").value);
+      const box = document.getElementById("boysBox");
+      box.innerHTML = "";
+      BOYS.forEach(b => {
+        box.innerHTML += dual
+          ? `<div class="grid grid-cols-3 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="রেট ১" class="border p-1.5 rounded text-xs" />
+               <input id="b_${b}_2" type="number" placeholder="রেট ২" class="border border-blue-300 p-1.5 rounded text-xs" />
+             </div>`
+          : `<div class="grid grid-cols-2 gap-2 items-center bg-white p-2 rounded border">
+               <span class="text-xs font-bold">${b}</span>
+               <input id="b_${b}_1" type="number" placeholder="সংখ্যা" class="border p-1.5 rounded text-xs" />
+             </div>`;
+      });
+    }
+    document.getElementById("gProd").addEventListener("change", syncGdkUI);
+
+    function calcFilledOut(x) {
+      return (Number(x.sold1) || 0) + (Number(x.sold2) || 0) + (Number(x.newConn) || 0) + (Number(x.tvIn) || 0);
+    }
+
+    function calcFilledStock(x) {
+      return (Number(x.opening) || 0) + (Number(x.received) || 0) - calcFilledOut(x);
+    }
+
+    // EMPTY_START_DATE (2026-12-04) এর আগে খালি সিলিন্ডার হিসাব হবে না (blank / null দেখাবে)
+    function calcEmptyStock(prodKey, x, logs = [], refDateStr = "") {
+      if (!isCylinder(prodKey)) return null;
+      const checkDate = refDateStr || dateEl.value || new Date().toISOString().slice(0, 10);
+      if (!isEmptyTrackingActive(checkDate)) return null;
+
+      const eligibleLogs = (logs || []).filter(l => l.prod === prodKey && (l.date || "") >= EMPTY_START_DATE);
+      const logReturn = eligibleLogs.reduce((acc, l) => acc + (Number(l.d1) || 0) + (Number(l.d2) || 0), 0);
+      const logTvOut = eligibleLogs.reduce((acc, l) => acc + (Number(l.tvOut) || 0), 0);
+      const logPlantSent = eligibleLogs.reduce((acc, l) => acc + (Number(l.plantSent) || 0), 0);
+
+      const baseEmptyOpening = Number(x.emptyOpening) || 0;
+      const fallbackReturn = eligibleLogs.length === 0 ? ((Number(x.sold1) || 0) + (Number(x.sold2) || 0)) : logReturn;
+      const fallbackTvOut = eligibleLogs.length === 0 ? (Number(x.tvOut) || 0) : logTvOut;
+      const fallbackPlantSent = eligibleLogs.length === 0 ? (Number(x.plantSent) || 0) : logPlantSent;
+
+      return baseEmptyOpening + fallbackTvOut + fallbackReturn - fallbackPlantSent;
+    }
+
+    document.getElementById("saveOwnerBtn").addEventListener("click", async () => {
+      if (loggedInRole !== "owner") return;
+      const p = document.getElementById("oProd").value;
+      const dual = hasDualRate(p);
+      const op = Number(document.getElementById("oOpen").value) || 0;
+      const empOp = isCylinder(p) ? (Number(document.getElementById("oEmptyOpen").value) || 0) : 0;
+      const buy = Number(document.getElementById("oBuy").value) || 0;
+      const s1 = Number(document.getElementById("oSell1").value) || 0;
+      const s2 = dual ? (Number(document.getElementById("oSell2").value) || 0) : 0;
+
+      const db = structuredClone(getDB());
+      if (!db.products[p]) db.products[p] = defaultProdObj();
+      if (op > 0) db.products[p].opening = op;
+      if (empOp > 0) db.products[p].emptyOpening = empOp;
+      if (buy > 0) db.products[p].buy = buy;
+      if (s1 > 0) db.products[p].sell1 = s1;
+      if (s2 > 0) db.products[p].sell2 = s2;
+      await persistDB(db);
+      alert("সেভ হয়েছে!");
+      renderOwner();
+    });
+
+    document.getElementById("saveMgrBtn").addEventListener("click", async () => {
+      if (loggedInRole !== "manager") return;
+      const d = dateEl.value;
+      const p = document.getElementById("mProd").value;
+      const key = `${d}_${p}`;
+      const db = structuredClone(getDB());
+
+      if (db.lockedEntries && db.lockedEntries[key]) {
+        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে।`);
+        return;
+      }
+
+      const dual = hasDualRate(p);
+      const rec = Number(document.getElementById("mRec").value) || 0;
+      const d1 = Number(document.getElementById("mDel1").value) || 0;
+      const d2 = dual ? (Number(document.getElementById("mDel2").value) || 0) : 0;
+      const newConn = isCylinder(p) ? (Number(document.getElementById("mNewConn").value) || 0) : 0;
+      const tvIn = isCylinder(p) ? (Number(document.getElementById("mTvIn").value) || 0) : 0;
+      const tvOut = isCylinder(p) ? (Number(document.getElementById("mTvOut").value) || 0) : 0;
+      const plantSent = isCylinder(p) ? (Number(document.getElementById("mPlantSent").value) || 0) : 0;
+
+      if (!isCylinder(p)) {
+        if (!db.products[p]) db.products[p] = defaultProdObj();
+        db.products[p].received += rec;
+        db.products[p].sold1 += d1;
+        db.logs.unshift({
+          date: d,
+          prod: p,
+          rec,
+          d1,
+          d2: 0,
+          newConn: 0,
+          tvIn: 0,
+          tvOut: 0,
+          plantSent: 0,
+          boys: {}
+        });
+        db.lockedEntries[key] = true;
+        await persistDB(db);
+        alert(`✅ ${PRODS[p]} এন্ট্রি সংরক্ষিত ও লক হয়েছে!`);
+        renderStaffStockAndDiff("mgr");
+        return;
+      }
+
+      db.pendingM[key] = { rec, d1, d2, newConn, tvIn, tvOut, plantSent };
+      await persistDB(db);
+      await reconcile(d, p);
+      renderStaffStockAndDiff("mgr");
+    });
+
+    document.getElementById("saveGdkBtn").addEventListener("click", async () => {
+      if (loggedInRole !== "godown") return;
+      const d = dateEl.value;
+      const p = document.getElementById("gProd").value;
+      const key = `${d}_${p}`;
+      const db = structuredClone(getDB());
+
+      if (db.lockedEntries && db.lockedEntries[key]) {
+        alert(`🔒 ${d} তারিখের ${PRODS[p]} হিসাব ইতিমধ্যে ভেরিফায়েড ও লক হয়ে গেছে।`);
+        return;
+      }
+
+      const rec = Number(document.getElementById("gRec").value) || 0;
+      const dual = hasDualRate(p);
+      let d1 = 0, d2 = 0;
+      const boys = {};
+
+      BOYS.forEach(b => {
+        const r1 = Number(document.getElementById(`b_${b}_1`).value) || 0;
+        const r2 = dual ? (Number(document.getElementById(`b_${b}_2`).value) || 0) : 0;
+        d1 += r1;
+        d2 += r2;
+        boys[b] = { r1, r2 };
+      });
+
+      const newConn = Number(document.getElementById("gNewConn").value) || 0;
+      const tvIn = Number(document.getElementById("gTvIn").value) || 0;
+      const tvOut = Number(document.getElementById("gTvOut").value) || 0;
+      const plantSent = Number(document.getElementById("gPlantSent").value) || 0;
+
+      db.pendingG[key] = { rec, d1, d2, newConn, tvIn, tvOut, plantSent, boys };
+      await persistDB(db);
+      await reconcile(d, p);
+      renderStaffStockAndDiff("gdk");
+    });
+
+    async function reconcile(d, p) {
+      const db = structuredClone(getDB());
+      const key = `${d}_${p}`;
+      const m = db.pendingM[key];
+      const g = db.pendingG[key];
+      if (!m || !g) {
+        alert("এন্ট্রি জমা হয়েছে। অপরজনের এন্ট্রির অপেক্ষায় আছে।");
+        return;
+      }
+      if (
+        m.rec === g.rec &&
+        m.d1 === g.d1 &&
+        m.d2 === g.d2 &&
+        (m.newConn || 0) === (g.newConn || 0) &&
+        (m.tvIn || 0) === (g.tvIn || 0) &&
+        (m.tvOut || 0) === (g.tvOut || 0) &&
+        (m.plantSent || 0) === (g.plantSent || 0)
+      ) {
+        if (!db.products[p]) db.products[p] = defaultProdObj();
+        db.products[p].received += m.rec;
+        db.products[p].sold1 += m.d1;
+        db.products[p].sold2 += m.d2;
+        db.products[p].newConn += (m.newConn || 0);
+        db.products[p].tvIn += (m.tvIn || 0);
+        if (isEmptyTrackingActive(d)) {
+          db.products[p].tvOut += (m.tvOut || 0);
+          db.products[p].plantSent += (m.plantSent || 0);
+        }
+
+        db.logs.unshift({
+          date: d,
+          prod: p,
+          rec: m.rec,
+          d1: m.d1,
+          d2: m.d2,
+          newConn: m.newConn || 0,
+          tvIn: m.tvIn || 0,
+          tvOut: isEmptyTrackingActive(d) ? (m.tvOut || 0) : 0,
+          plantSent: isEmptyTrackingActive(d) ? (m.plantSent || 0) : 0,
+          boys: g.boys || {}
+        });
+        db.lockedEntries[key] = true;
+        delete db.pendingM[key];
+        delete db.pendingG[key];
+        await persistDB(db);
+        alert("✅ হিসাব মিলে গেছে! ক্লাউড ড্যাশবোর্ডে সেভ ও লক হয়েছে।");
+      } else {
+        alert("⚠️ হিসাব মেলেনি! নিচে অমিলের সংখ্যা দেখে সঠিক হিসাব দিন।");
+      }
+    }
+
+    function renderStaffStockAndDiff(prefix) {
+      const db = getDB();
+      const d = dateEl.value;
+      const diffBox = document.getElementById(prefix === "mgr" ? "mgrDiffBox" : "gdkDiffBox");
+      const stockBody = document.getElementById(prefix === "mgr" ? "mgrStockBody" : "gdkStockBody");
+
+      stockBody.innerHTML = "";
+      Object.keys(PRODS).forEach(k => {
+        if (prefix === "gdk" && !isCylinder(k)) return;
+        const x = db.products[k] || defaultProdObj();
+        const stock = calcFilledStock(x);
+        const empVal = calcEmptyStock(k, x, db.logs, d);
+        stockBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border font-bold">${stock}</td>
+            <td class="p-2 border font-bold text-amber-800">${empVal === null ? "-" : empVal}</td>
+          </tr>`;
+      });
+
+      const items = [];
+      CYLINDER_PRODS.forEach(k => {
+        const key = `${d}_${k}`;
+        const m = db.pendingM[key];
+        const g = db.pendingG[key];
+        if (!m && !g) return;
+
+        const dual = hasDualRate(k);
+        const mRec = m ? m.rec : 0;
+        const gRec = g ? g.rec : 0;
+        const recDiff = mRec - gRec;
+
+        const mD1 = m ? m.d1 : 0;
+        const gD1 = g ? g.d1 : 0;
+        const d1Diff = mD1 - gD1;
+
+        const mD2 = m ? m.d2 : 0;
+        const gD2 = g ? g.d2 : 0;
+        const d2Diff = mD2 - gD2;
+
+        const ncDiff = (m ? (m.newConn || 0) : 0) - (g ? (g.newConn || 0) : 0);
+        const tiDiff = (m ? (m.tvIn || 0) : 0) - (g ? (g.tvIn || 0) : 0);
+        const toDiff = (m ? (m.tvOut || 0) : 0) - (g ? (g.tvOut || 0) : 0);
+        const psDiff = (m ? (m.plantSent || 0) : 0) - (g ? (g.plantSent || 0) : 0);
+
+        if (!m || !g) {
+          items.push(`<div class="p-2.5 rounded bg-yellow-50 border border-yellow-200 text-yellow-900">
+            <strong>${PRODS[k]} (${d}):</strong> ${m ? "ম্যানেজারের এন্ট্রি আছে, গোডাউন কিপারের এন্ট্রি বাকি।" : "গোডাউন কিপারের এন্ট্রি আছে, ম্যানেজারের এন্ট্রি বাকি।"}
+          </div>`);
+          return;
+        }
+
+        if (recDiff === 0 && d1Diff === 0 && d2Diff === 0 && ncDiff === 0 && tiDiff === 0 && toDiff === 0 && psDiff === 0) {
+          items.push(`<div class="p-2.5 rounded bg-green-50 border border-green-200 text-green-800">
+            <strong>${PRODS[k]} (${d}):</strong> হিসাব মিলে গেছে।
+          </div>`);
+        } else {
+          const delMsg = dual
+            ? `রেট-১ পার্থক্য: <strong>${d1Diff}</strong> | রেট-২ পার্থক্য: <strong>${d2Diff}</strong>`
+            : `ডেলিভারি পার্থক্য: <strong>${d1Diff}</strong>`;
+
+          items.push(`<div class="p-2.5 rounded bg-red-50 border border-red-200 text-red-900 space-y-1">
+            <div><strong>${PRODS[k]} (${d}) — হিসাব মেলেনি:</strong></div>
+            <div>রিসিভ পার্থক্য: <strong>${recDiff}</strong> | ${delMsg}</div>
+            <div>New Conn: <strong>${ncDiff}</strong> | TV In: <strong>${tiDiff}</strong> | TV Out: <strong>${toDiff}</strong> | Plant Sent: <strong>${psDiff}</strong></div>
+          </div>`);
+        }
+      });
+
+      diffBox.innerHTML = items.length
+        ? items.join("")
+        : `<div class="p-2.5 rounded bg-gray-50 border text-gray-500">নির্বাচিত তারিখে (${d}) কোনো পেন্ডিং বা অমিল সিলিন্ডার এন্ট্রি নেই।</div>`;
+    }
+
+    function renderOwner() {
+      if (loggedInRole !== "owner") return;
+      const db = getDB();
+      const refDate = dateEl.value || new Date().toISOString().slice(0, 10);
+      document.getElementById("periodLabel").textContent = getPeriodTitle(activePeriod, refDate);
+
+      const rBody = document.getElementById("reportBody");
+      rBody.innerHTML = "";
+
+      Object.keys(PRODS).forEach(k => {
+        const x = db.products[k] || defaultProdObj();
+        const dual = hasDualRate(k);
+        const soldOut = calcFilledOut(x);
+        const stock = calcFilledStock(x);
+        const emptyStock = calcEmptyStock(k, x, db.logs, refDate);
+        const prof = x.sold1 * ((x.sell1 || 0) - (x.buy || 0))
+          + (dual ? x.sold2 * ((x.sell2 || 0) - (x.buy || 0)) : 0)
+          + (x.newConn || 0) * ((x.sell1 || 0) - (x.buy || 0))
+          + (x.tvIn || 0) * ((x.sell1 || 0) - (x.buy || 0));
+        const soldTxt = dual ? `${soldOut} (R1:${x.sold1}, R2:${x.sold2})` : `${soldOut}`;
+
+        rBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border">${x.opening}</td>
+            <td class="p-2 border text-blue-600">+${x.received}</td>
+            <td class="p-2 border text-red-600">-${soldTxt}</td>
+            <td class="p-2 border font-bold">${stock}</td>
+            <td class="p-2 border font-bold text-amber-800">${emptyStock === null ? "-" : emptyStock}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${prof}</td>
+          </tr>`;
+      });
+
+      const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
+      let totalRec = 0, totalDel = 0, totalBuyAmt = 0, totalSellAmt = 0, totalProf = 0;
+      let totalNewConn = 0, totalTvIn = 0, totalTvOut = 0, totalPlantSent = 0;
+
+      const prodSummary = {};
+      Object.keys(PRODS).forEach(k => {
+        prodSummary[k] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
+      });
+
+      filteredLogs.forEach(l => {
+        const x = db.products[l.prod] || defaultProdObj();
+        const dual = hasDualRate(l.prod);
+        const rec = l.rec || 0;
+        const d1 = l.d1 || 0;
+        const d2 = l.d2 || 0;
+        const nc = l.newConn || 0;
+        const ti = l.tvIn || 0;
+        const emptyActiveForRow = isEmptyTrackingActive(l.date);
+        const to = emptyActiveForRow ? (l.tvOut || 0) : 0;
+        const ps = emptyActiveForRow ? (l.plantSent || 0) : 0;
+        const outQty = d1 + d2 + nc + ti;
+
+        const rowBuyAmt = rec * (x.buy || 0);
+        const rowSellAmt = d1 * (x.sell1 || 0)
+          + (dual ? d2 * (x.sell2 || 0) : 0)
+          + (nc + ti) * (x.sell1 || 0);
+        const rowProf = d1 * ((x.sell1 || 0) - (x.buy || 0))
+          + (dual ? d2 * ((x.sell2 || 0) - (x.buy || 0)) : 0)
+          + (nc + ti) * ((x.sell1 || 0) - (x.buy || 0));
+
+        totalRec += rec;
+        totalDel += outQty;
+        totalBuyAmt += rowBuyAmt;
+        totalSellAmt += rowSellAmt;
+        totalProf += rowProf;
+        totalNewConn += nc;
+        totalTvIn += ti;
+        totalTvOut += to;
+        totalPlantSent += ps;
+
+        if (!prodSummary[l.prod]) {
+          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
+        }
+        prodSummary[l.prod].rec += rec;
+        prodSummary[l.prod].d1 += d1;
+        prodSummary[l.prod].d2 += d2;
+        prodSummary[l.prod].newConn += nc;
+        prodSummary[l.prod].tvIn += ti;
+        prodSummary[l.prod].tvOut += to;
+        prodSummary[l.prod].plantSent += ps;
+        prodSummary[l.prod].buyAmt += rowBuyAmt;
+        prodSummary[l.prod].sellAmt += rowSellAmt;
+        prodSummary[l.prod].prof += rowProf;
+      });
+
+      document.getElementById("sumRec").textContent = `+${totalRec}`;
+      document.getElementById("sumDel").textContent = `${totalDel}`;
+      document.getElementById("sumProfit").textContent = `৳ ${totalProf}`;
+      document.getElementById("sumBuyAmt").textContent = `৳ ${totalBuyAmt}`;
+      document.getElementById("sumSellAmt").textContent = `৳ ${totalSellAmt}`;
+      document.getElementById("sumNetProfit").textContent = `৳ ${totalProf}`;
+      document.getElementById("sumNewConn").textContent = `${totalNewConn}`;
+      document.getElementById("sumTvIn").textContent = `${totalTvIn}`;
+      document.getElementById("sumTvOut").textContent = isEmptyTrackingActive(refDate) ? `${totalTvOut}` : "-";
+      document.getElementById("sumPlantSent").textContent = isEmptyTrackingActive(refDate) ? `-${totalPlantSent}` : "-";
+
+      const pBody = document.getElementById("periodProdBody");
+      pBody.innerHTML = "";
+      Object.keys(PRODS).forEach(k => {
+        const ps = prodSummary[k];
+        const x = db.products[k] || defaultProdObj();
+        const dual = hasDualRate(k);
+        const soldOut = ps.d1 + ps.d2 + ps.newConn + ps.tvIn;
+        const soldTxt = dual ? `${soldOut} (R1:${ps.d1}, R2:${ps.d2})` : `${soldOut}`;
+        const emptyStock = calcEmptyStock(k, x, db.logs, refDate);
+        const ntvTxt = isCylinder(k)
+          ? (isEmptyTrackingActive(refDate) ? `NC:${ps.newConn} / In:${ps.tvIn} / Out:${ps.tvOut} / Pl:-${ps.plantSent}` : `NC:${ps.newConn} / In:${ps.tvIn}`)
+          : "-";
+
+        pBody.innerHTML += `
+          <tr>
+            <td class="p-2 border font-semibold">${PRODS[k]}</td>
+            <td class="p-2 border text-blue-600">+${ps.rec}</td>
+            <td class="p-2 border text-red-600">${soldTxt}</td>
+            <td class="p-2 border text-amber-900">${ntvTxt}</td>
+            <td class="p-2 border font-bold text-amber-800">${emptyStock === null ? "-" : emptyStock}</td>
+            <td class="p-2 border text-amber-700 font-semibold">৳ ${ps.buyAmt}</td>
+            <td class="p-2 border text-blue-800 font-semibold">৳ ${ps.sellAmt}</td>
+            <td class="p-2 border font-bold text-green-700">৳ ${ps.prof}</td>
+          </tr>`;
+      });
+
+      const lBody = document.getElementById("logBody");
+      lBody.innerHTML = filteredLogs.length
+        ? ""
+        : `<tr><td colspan="6" class="p-3 text-center text-gray-500">নির্বাচিত সময়ে কোনো লগ নেই</td></tr>`;
+
+      filteredLogs.forEach(l => {
+        const dual = hasDualRate(l.prod);
+        const bTxt = Object.entries(l.boys || {})
+          .filter(([, v]) => ((v.r1 || 0) + (v.r2 || 0)) > 0)
+          .map(([n, v]) => dual ? `${n}(${v.r1 || 0}/${v.r2 || 0})` : `${n}(${v.r1 || 0})`)
+          .join(", ") || "-";
+        const ntvTxt = isCylinder(l.prod)
+          ? (isEmptyTrackingActive(l.date) ? `NC:${l.newConn || 0}, In:${l.tvIn || 0}, Out:${l.tvOut || 0}, Pl:-${l.plantSent || 0}` : `NC:${l.newConn || 0}, In:${l.tvIn || 0}`)
+          : "-";
+        lBody.innerHTML += `
+          <tr>
+            <td class="p-2 border">${l.date}</td>
+            <td class="p-2 border">${PRODS[l.prod] || l.prod}</td>
+            <td class="p-2 border">+${l.rec}</td>
+            <td class="p-2 border">${(l.d1 || 0) + (l.d2 || 0)}</td>
+            <td class="p-2 border">${ntvTxt}</td>
+            <td class="p-2 border">${bTxt}</td>
+          </tr>`;
+      });
+    }
+  </script>
+</body>
+</html>
