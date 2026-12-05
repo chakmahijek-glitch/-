@@ -140,23 +140,23 @@
         </div>
         <div>
           <label class="text-xs font-bold">ওপেনিং স্টক (ভরা / পণ্য)</label>
-          <input id="oOpen" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+          <input id="oOpen" type="number" step="any" placeholder="0" class="w-full border p-2 rounded mt-1" />
         </div>
         <div id="oEmptyOpenWrap">
           <label class="text-xs font-bold text-amber-800">ওপেনিং খালি সিলিন্ডার (০৫/১২/২০২৬ থেকে কার্যকর)</label>
-          <input id="oEmptyOpen" type="number" placeholder="0" class="w-full border border-amber-300 p-2 rounded mt-1" />
+          <input id="oEmptyOpen" type="number" step="any" placeholder="0" class="w-full border border-amber-300 p-2 rounded mt-1" />
         </div>
         <div>
           <label class="text-xs font-bold">ক্রয়মূল্য (৳)</label>
-          <input id="oBuy" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+          <input id="oBuy" type="number" step="any" placeholder="0" class="w-full border p-2 rounded mt-1" />
         </div>
         <div>
           <label id="oSell1Lbl" class="text-xs font-bold">বিক্রয়মূল্য (৳)</label>
-          <input id="oSell1" type="number" placeholder="0" class="w-full border p-2 rounded mt-1" />
+          <input id="oSell1" type="number" step="any" placeholder="0" class="w-full border p-2 rounded mt-1" />
         </div>
         <div id="oSell2Wrap" class="hidden">
           <label class="text-xs font-bold text-blue-700">বিক্রয়মূল্য - রেট ২ (শুধু ১৪.২ কেজি)</label>
-          <input id="oSell2" type="number" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
+          <input id="oSell2" type="number" step="any" placeholder="0" class="w-full border border-blue-300 p-2 rounded mt-1" />
         </div>
       </div>
       <button id="saveOwnerBtn" type="button" class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700">
@@ -168,7 +168,7 @@
     <div class="bg-white p-5 rounded-xl shadow">
       <h3 class="font-bold text-lg border-b pb-2 mb-2">২. স্টক ও লাভ-লস রিপোর্ট (ভরা ও খালি সিলিন্ডারসহ)</h3>
       <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-2 rounded mb-4">
-        নোট: খালি সিলিন্ডারের হিসাব <strong>০৫/১২/২০২৬</strong> থেকে চালু; আজ ওপেনিং খালি স্টক বসিয়ে এন্ট্রি শুরু করতে পারবেন।
+        নোট: খালি সিলিন্ডারের হিসাব <strong>০৫/১২/২০২৬</strong> থেকে চালু হবে; আজকের (০৪/১২/২০২৬) খালি সিলিন্ডারের ঘর ফাঁকা (-) রাখা হয়েছে।
       </p>
       <div class="overflow-x-auto">
         <table class="w-full text-xs sm:text-sm border text-left">
@@ -468,7 +468,7 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "4.6";
+    const VERSION = "4.8";
     const STORAGE_KEY = "gas_db_v3";
     const EMPTY_START_DATE = "2026-12-05";
     const DUAL_RATE_PRODS = ["14.2kg"];
@@ -478,6 +478,8 @@
     let dbRef = null;
     let cloudDocRef = null;
     let cachedDB = null;
+
+    const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
     const DEFAULT_USERS = {
       owner: { id: "owner", pin: "1111", title: "মালিক ড্যাশবোর্ড" },
@@ -1006,6 +1008,16 @@
       return baseEmptyOpening + fallbackTvOut + fallbackReturn - fallbackPlantSent;
     }
 
+    function calcProductProfit(prodKey, x) {
+      const dual = hasDualRate(prodKey);
+      const buy = Number(x.buy) || 0;
+      const s1 = Number(x.sell1) || 0;
+      const s2 = Number(x.sell2) || 0;
+      const p1 = (Number(x.sold1) || 0) * (s1 - buy);
+      const p2 = dual ? (Number(x.sold2) || 0) * (s2 - buy) : 0;
+      return round2(p1 + p2);
+    }
+
     document.getElementById("saveOwnerBtn").addEventListener("click", async () => {
       if (loggedInRole !== "owner") return;
       const p = document.getElementById("oProd").value;
@@ -1254,10 +1266,7 @@
         const soldOut = calcFilledOut(x);
         const stock = calcFilledStock(x);
         const emptyStock = calcEmptyStock(k, x, db.logs, refDate);
-        const prof = x.sold1 * ((x.sell1 || 0) - (x.buy || 0))
-          + (dual ? x.sold2 * ((x.sell2 || 0) - (x.buy || 0)) : 0)
-          + (x.newConn || 0) * ((x.sell1 || 0) - (x.buy || 0))
-          + (x.tvIn || 0) * ((x.sell1 || 0) - (x.buy || 0));
+        const prof = calcProductProfit(k, x);
         const soldTxt = dual ? `${soldOut} (R1:${x.sold1}, R2:${x.sold2})` : `${soldOut}`;
 
         rBody.innerHTML += `
@@ -1284,29 +1293,29 @@
       filteredLogs.forEach(l => {
         const x = db.products[l.prod] || defaultProdObj();
         const dual = hasDualRate(l.prod);
-        const rec = l.rec || 0;
-        const d1 = l.d1 || 0;
-        const d2 = l.d2 || 0;
-        const nc = l.newConn || 0;
-        const ti = l.tvIn || 0;
+        const rec = Number(l.rec) || 0;
+        const d1 = Number(l.d1) || 0;
+        const d2 = Number(l.d2) || 0;
+        const nc = Number(l.newConn) || 0;
+        const ti = Number(l.tvIn) || 0;
         const emptyActiveForRow = isEmptyTrackingActive(l.date);
-        const to = emptyActiveForRow ? (l.tvOut || 0) : 0;
-        const ps = emptyActiveForRow ? (l.plantSent || 0) : 0;
+        const to = emptyActiveForRow ? (Number(l.tvOut) || 0) : 0;
+        const ps = emptyActiveForRow ? (Number(l.plantSent) || 0) : 0;
         const outQty = d1 + d2 + nc + ti;
 
-        const rowBuyAmt = rec * (x.buy || 0);
-        const rowSellAmt = d1 * (x.sell1 || 0)
-          + (dual ? d2 * (x.sell2 || 0) : 0)
-          + (nc + ti) * (x.sell1 || 0);
-        const rowProf = d1 * ((x.sell1 || 0) - (x.buy || 0))
-          + (dual ? d2 * ((x.sell2 || 0) - (x.buy || 0)) : 0)
-          + (nc + ti) * ((x.sell1 || 0) - (x.buy || 0));
+        const buyPrice = Number(x.buy) || 0;
+        const sell1Price = Number(x.sell1) || 0;
+        const sell2Price = Number(x.sell2) || 0;
+
+        const rowBuyAmt = round2(rec * buyPrice);
+        const rowSellAmt = round2(d1 * sell1Price + (dual ? d2 * sell2Price : 0));
+        const rowProf = round2(d1 * (sell1Price - buyPrice) + (dual ? d2 * (sell2Price - buyPrice) : 0));
 
         totalRec += rec;
         totalDel += outQty;
-        totalBuyAmt += rowBuyAmt;
-        totalSellAmt += rowSellAmt;
-        totalProf += rowProf;
+        totalBuyAmt = round2(totalBuyAmt + rowBuyAmt);
+        totalSellAmt = round2(totalSellAmt + rowSellAmt);
+        totalProf = round2(totalProf + rowProf);
         totalNewConn += nc;
         totalTvIn += ti;
         totalTvOut += to;
@@ -1322,9 +1331,9 @@
         prodSummary[l.prod].tvIn += ti;
         prodSummary[l.prod].tvOut += to;
         prodSummary[l.prod].plantSent += ps;
-        prodSummary[l.prod].buyAmt += rowBuyAmt;
-        prodSummary[l.prod].sellAmt += rowSellAmt;
-        prodSummary[l.prod].prof += rowProf;
+        prodSummary[l.prod].buyAmt = round2(prodSummary[l.prod].buyAmt + rowBuyAmt);
+        prodSummary[l.prod].sellAmt = round2(prodSummary[l.prod].sellAmt + rowSellAmt);
+        prodSummary[l.prod].prof = round2(prodSummary[l.prod].prof + rowProf);
       });
 
       document.getElementById("sumRec").textContent = `+${totalRec}`;
