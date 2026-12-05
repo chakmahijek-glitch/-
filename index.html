@@ -191,7 +191,25 @@
           <button type="button" data-period="weekly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Weekly</button>
           <button type="button" data-period="monthly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Monthly</button>
           <button type="button" data-period="yearly" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">Yearly</button>
+          <button type="button" data-period="custom" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">তারিখ অনুযায়ী</button>
           <button type="button" data-period="all" class="period-btn px-3 py-1 rounded text-xs font-bold bg-gray-200 text-gray-800">All</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-3 rounded border border-slate-200 items-end">
+        <div>
+          <label for="filterProd" class="block text-xs font-bold text-gray-700">প্রোডাক্ট অনুযায়ী ফিল্টার</label>
+          <select id="filterProd" class="w-full border p-1.5 rounded mt-1 bg-white text-xs font-semibold">
+            <option value="ALL">সব পণ্য (All Products)</option>
+          </select>
+        </div>
+        <div>
+          <label for="fromDate" class="block text-xs font-bold text-gray-700">শুরুর তারিখ (From Date)</label>
+          <input id="fromDate" type="date" class="w-full border p-1.5 rounded mt-1 bg-white text-xs" />
+        </div>
+        <div>
+          <label for="toDate" class="block text-xs font-bold text-gray-700">শেষ তারিখ (To Date)</label>
+          <input id="toDate" type="date" class="w-full border p-1.5 rounded mt-1 bg-white text-xs" />
         </div>
       </div>
 
@@ -455,7 +473,7 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "4.9";
+    const VERSION = "5.0";
     const STORAGE_KEY = "gas_db_v3";
     const EMPTY_START_DATE = "2026-12-05";
     const DUAL_RATE_PRODS = ["14.2kg"];
@@ -526,11 +544,30 @@
           el.value = prevVal;
         }
       });
+
+      const filterProdEl = document.getElementById("filterProd");
+      if (filterProdEl) {
+        const prevFilter = filterProdEl.value || "ALL";
+        filterProdEl.innerHTML = `<option value="ALL">সব পণ্য (All Products)</option>`;
+        Object.entries(PRODS).forEach(([key, label]) => {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = label;
+          filterProdEl.appendChild(opt);
+        });
+        filterProdEl.value = prevFilter;
+      }
     }
     populateProductDropdowns();
 
     const dateEl = document.getElementById("entryDate");
-    dateEl.value = new Date().toISOString().slice(0, 10);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    dateEl.value = todayStr;
+
+    const fromDateEl = document.getElementById("fromDate");
+    const toDateEl = document.getElementById("toDate");
+    fromDateEl.value = todayStr;
+    toDateEl.value = todayStr;
 
     function hasDualRate(prodKey) {
       return DUAL_RATE_PRODS.includes(prodKey);
@@ -845,6 +882,21 @@
 
     function isInPeriod(dateStr, period) {
       if (period === "all") return true;
+      if (!dateStr) return false;
+
+      if (period === "custom") {
+        const fDate = fromDateEl.value || "";
+        const tDate = toDateEl.value || "";
+        if (fDate && tDate) {
+          const start = fDate <= tDate ? fDate : tDate;
+          const end = fDate <= tDate ? tDate : fDate;
+          return dateStr >= start && dateStr <= end;
+        }
+        if (fDate) return dateStr >= fDate;
+        if (tDate) return dateStr <= tDate;
+        return true;
+      }
+
       const refStr = dateEl.value || new Date().toISOString().slice(0, 10);
       if (period === "daily") return dateStr === refStr;
 
@@ -865,12 +917,21 @@
       return true;
     }
 
-    function getPeriodTitle(period, refDateStr) {
-      if (period === "daily") return `রিপোর্ট পিরিয়ড: Daily (${refDateStr} তারিখের হিসাব)`;
-      if (period === "weekly") return `রিপোর্ট পিরিয়ড: Weekly (${refDateStr} থেকে গত ৭ দিন)`;
-      if (period === "monthly") return `রিপোর্ট পিরিয়ড: Monthly (${refDateStr.slice(0, 7)} মাস)`;
-      if (period === "yearly") return `রিপোর্ট পিরিয়ড: Yearly (${refDateStr.slice(0, 4)} সাল)`;
-      return "রিপোর্ট পিরিয়ড: সব হিসাব (All)";
+    function getPeriodTitle(period, refDateStr, selectedProdKey) {
+      const prodTxt = selectedProdKey && selectedProdKey !== "ALL"
+        ? ` | প্রোডাক্ট: ${PRODS[selectedProdKey] || selectedProdKey}`
+        : " | প্রোডাক্ট: সব পণ্য";
+
+      if (period === "daily") return `রিপোর্ট পিরিয়ড: Daily (${refDateStr} তারিখের হিসাব)${prodTxt}`;
+      if (period === "weekly") return `রিপোর্ট পিরিয়ড: Weekly (${refDateStr} থেকে গত ৭ দিন)${prodTxt}`;
+      if (period === "monthly") return `রিপোর্ট পিরিয়ড: Monthly (${refDateStr.slice(0, 7)} মাস)${prodTxt}`;
+      if (period === "yearly") return `রিপোর্ট পিরিয়ড: Yearly (${refDateStr.slice(0, 4)} সাল)${prodTxt}`;
+      if (period === "custom") {
+        const fDate = fromDateEl.value || "শুরু";
+        const tDate = toDateEl.value || "শেষ";
+        return `রিপোর্ট পিরিয়ড: তারিখ অনুযায়ী (${fDate} থেকে ${tDate})${prodTxt}`;
+      }
+      return `রিপোর্ট পিরিয়ড: সব হিসাব (All)${prodTxt}`;
     }
 
     function setActivePeriodButtonStyle() {
@@ -886,12 +947,34 @@
     document.querySelectorAll(".period-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         activePeriod = btn.dataset.period;
+        if (activePeriod === "daily") {
+          fromDateEl.value = dateEl.value;
+          toDateEl.value = dateEl.value;
+        }
         setActivePeriodButtonStyle();
         renderOwner();
       });
     });
 
-    dateEl.addEventListener("change", refreshActiveView);
+    document.getElementById("filterProd").addEventListener("change", () => {
+      if (loggedInRole === "owner") renderOwner();
+    });
+
+    function onCustomDateChange() {
+      activePeriod = "custom";
+      setActivePeriodButtonStyle();
+      if (loggedInRole === "owner") renderOwner();
+    }
+    fromDateEl.addEventListener("change", onCustomDateChange);
+    toDateEl.addEventListener("change", onCustomDateChange);
+
+    dateEl.addEventListener("change", () => {
+      if (activePeriod === "daily") {
+        fromDateEl.value = dateEl.value;
+        toDateEl.value = dateEl.value;
+      }
+      refreshActiveView();
+    });
 
     document.getElementById("loginBtn").addEventListener("click", () => {
       const db = getDB();
@@ -1242,7 +1325,8 @@
       if (loggedInRole !== "owner") return;
       const db = getDB();
       const refDate = dateEl.value || new Date().toISOString().slice(0, 10);
-      document.getElementById("periodLabel").textContent = getPeriodTitle(activePeriod, refDate);
+      const selectedProd = document.getElementById("filterProd").value || "ALL";
+      document.getElementById("periodLabel").textContent = getPeriodTitle(activePeriod, refDate, selectedProd);
 
       const rBody = document.getElementById("reportBody");
       rBody.innerHTML = "";
@@ -1268,7 +1352,11 @@
           </tr>`;
       });
 
-      const filteredLogs = db.logs.filter(l => isInPeriod(l.date, activePeriod));
+      const filteredLogs = db.logs.filter(l => {
+        const matchProd = selectedProd === "ALL" || l.prod === selectedProd;
+        return matchProd && isInPeriod(l.date, activePeriod);
+      });
+
       let totalRec = 0, totalDel = 0, totalBuyAmt = 0, totalSellAmt = 0, totalProf = 0;
       let totalNewConn = 0, totalTvIn = 0, totalTvOut = 0, totalPlantSent = 0;
 
@@ -1336,7 +1424,9 @@
 
       const pBody = document.getElementById("periodProdBody");
       pBody.innerHTML = "";
-      Object.keys(PRODS).forEach(k => {
+      const prodKeysToShow = selectedProd === "ALL" ? Object.keys(PRODS) : [selectedProd];
+
+      prodKeysToShow.forEach(k => {
         const ps = prodSummary[k];
         const x = db.products[k] || defaultProdObj();
         const dual = hasDualRate(k);
@@ -1363,7 +1453,7 @@
       const lBody = document.getElementById("logBody");
       lBody.innerHTML = filteredLogs.length
         ? ""
-        : `<tr><td colspan="6" class="p-3 text-center text-gray-500">নির্বাচিত সময়ে কোনো লগ নেই</td></tr>`;
+        : `<tr><td colspan="6" class="p-3 text-center text-gray-500">নির্বাচিত সময় বা পণ্যে কোনো লগ নেই</td></tr>`;
 
       filteredLogs.forEach(l => {
         const dual = hasDualRate(l.prod);
