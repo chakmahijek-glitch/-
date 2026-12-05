@@ -263,11 +263,18 @@
       </div>
 
       <div>
-        <p class="text-xs font-bold text-gray-700 mb-2">নির্বাচিত সময়ের পণ্যভিত্তিক ক্রয়, বিক্রয়, খালি সিলিন্ডার ও লাভ:</p>
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+          <p class="text-xs font-bold text-gray-700">নির্বাচিত সময়ের পণ্যভিত্তিক ক্রয়, বিক্রয়, খালি সিলিন্ডার ও লাভ:</p>
+          <div class="flex items-center gap-1.5 text-xs">
+            <label for="tableDatePick" class="font-bold text-gray-600">তারিখ দেখুন:</label>
+            <input id="tableDatePick" type="date" class="border px-2 py-0.5 rounded bg-white text-xs font-semibold" />
+          </div>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs border text-left">
             <thead class="bg-gray-100">
               <tr>
+                <th class="p-2 border">তারিখ</th>
                 <th class="p-2 border">পণ্য</th>
                 <th class="p-2 border">রিসিভ</th>
                 <th class="p-2 border">বিক্রি / Out</th>
@@ -473,7 +480,7 @@
       appId: "1:790588236332:web:1b88c7dfbe75a219faa789"
     };
 
-    const VERSION = "5.0";
+    const VERSION = "5.1";
     const STORAGE_KEY = "gas_db_v3";
     const EMPTY_START_DATE = "2026-12-05";
     const DUAL_RATE_PRODS = ["14.2kg"];
@@ -566,8 +573,10 @@
 
     const fromDateEl = document.getElementById("fromDate");
     const toDateEl = document.getElementById("toDate");
+    const tableDatePickEl = document.getElementById("tableDatePick");
     fromDateEl.value = todayStr;
     toDateEl.value = todayStr;
+    tableDatePickEl.value = todayStr;
 
     function hasDualRate(prodKey) {
       return DUAL_RATE_PRODS.includes(prodKey);
@@ -950,6 +959,7 @@
         if (activePeriod === "daily") {
           fromDateEl.value = dateEl.value;
           toDateEl.value = dateEl.value;
+          tableDatePickEl.value = dateEl.value;
         }
         setActivePeriodButtonStyle();
         renderOwner();
@@ -962,17 +972,31 @@
 
     function onCustomDateChange() {
       activePeriod = "custom";
+      if (fromDateEl.value) {
+        tableDatePickEl.value = fromDateEl.value;
+      }
       setActivePeriodButtonStyle();
       if (loggedInRole === "owner") renderOwner();
     }
     fromDateEl.addEventListener("change", onCustomDateChange);
     toDateEl.addEventListener("change", onCustomDateChange);
 
+    tableDatePickEl.addEventListener("change", () => {
+      if (!tableDatePickEl.value) return;
+      dateEl.value = tableDatePickEl.value;
+      fromDateEl.value = tableDatePickEl.value;
+      toDateEl.value = tableDatePickEl.value;
+      activePeriod = "daily";
+      setActivePeriodButtonStyle();
+      refreshActiveView();
+    });
+
     dateEl.addEventListener("change", () => {
       if (activePeriod === "daily") {
         fromDateEl.value = dateEl.value;
         toDateEl.value = dateEl.value;
       }
+      tableDatePickEl.value = dateEl.value;
       refreshActiveView();
     });
 
@@ -1325,6 +1349,9 @@
       if (loggedInRole !== "owner") return;
       const db = getDB();
       const refDate = dateEl.value || new Date().toISOString().slice(0, 10);
+      if (tableDatePickEl && !tableDatePickEl.matches(":focus")) {
+        tableDatePickEl.value = refDate;
+      }
       const selectedProd = document.getElementById("filterProd").value || "ALL";
       document.getElementById("periodLabel").textContent = getPeriodTitle(activePeriod, refDate, selectedProd);
 
@@ -1362,7 +1389,7 @@
 
       const prodSummary = {};
       Object.keys(PRODS).forEach(k => {
-        prodSummary[k] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
+        prodSummary[k] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0, dates: [] };
       });
 
       filteredLogs.forEach(l => {
@@ -1397,7 +1424,7 @@
         totalPlantSent += ps;
 
         if (!prodSummary[l.prod]) {
-          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0 };
+          prodSummary[l.prod] = { rec: 0, d1: 0, d2: 0, newConn: 0, tvIn: 0, tvOut: 0, plantSent: 0, buyAmt: 0, sellAmt: 0, prof: 0, dates: [] };
         }
         prodSummary[l.prod].rec += rec;
         prodSummary[l.prod].d1 += d1;
@@ -1409,6 +1436,9 @@
         prodSummary[l.prod].buyAmt = round2(prodSummary[l.prod].buyAmt + rowBuyAmt);
         prodSummary[l.prod].sellAmt = round2(prodSummary[l.prod].sellAmt + rowSellAmt);
         prodSummary[l.prod].prof = round2(prodSummary[l.prod].prof + rowProf);
+        if (l.date && !prodSummary[l.prod].dates.includes(l.date)) {
+          prodSummary[l.prod].dates.push(l.date);
+        }
       });
 
       document.getElementById("sumRec").textContent = `+${totalRec}`;
@@ -1436,9 +1466,13 @@
         const ntvTxt = isCylinder(k)
           ? (isEmptyTrackingActive(refDate) ? `NC:${ps.newConn} / In:${ps.tvIn} / Out:${ps.tvOut} / Pl:-${ps.plantSent}` : `NC:${ps.newConn} / In:${ps.tvIn}`)
           : "-";
+        const dateTxt = ps.dates.length
+          ? ps.dates.sort().join(", ")
+          : (activePeriod === "all" ? "সব তারিখ" : refDate);
 
         pBody.innerHTML += `
           <tr>
+            <td class="p-2 border whitespace-nowrap text-gray-700">${dateTxt}</td>
             <td class="p-2 border font-semibold">${PRODS[k]}</td>
             <td class="p-2 border text-blue-600">+${ps.rec}</td>
             <td class="p-2 border text-red-600">${soldTxt}</td>
